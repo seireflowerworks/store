@@ -203,6 +203,9 @@ h1{font-size:26px;line-height:1.3;margin:0 0 12px;font-weight:600;text-wrap:bala
 
 .foot{border-top:1px solid var(--fg);margin-top:40px;padding-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .ig{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--fg);border-radius:999px;color:var(--fg);font-weight:600;text-decoration:none;font-size:13px}
+.foot-links{display:flex;gap:8px;flex-wrap:wrap}
+.ig.kakao{background:#fee500;color:#191919;border-color:#fee500}
+.notice{margin:12px 0 0;padding:12px 14px;border-radius:6px;background:var(--moss);color:var(--moss-fg);font-size:13.5px}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 
 @media (max-width:520px){
@@ -298,10 +301,10 @@ const today = new Date(); today.setHours(0,0,0,0);
 const DEMO_CONFIG = {
   demo:true,
   season:'2026/2027 WINTER',
-  open:'11:00', close:'19:00', step:30, leadDays:2, rangeDays:21,
-  closedDow:[1], closedDates:[], slotCapacity:2,
-  address:'주소 입력 예정', parking:'안내 입력 예정', account:'은행·계좌번호 입력 예정',
-  instagram:'seireflowerworks',
+  open:'10:00', close:'19:00', step:30, leadDays:0, rangeDays:30, designDays:3, sameDayHours:2,
+  closedDow:[], closedDates:['2027-01-01'], slotCapacity:5,
+  address:'서울시 마포구 임정로 53 (신공덕동) 1층\n1F, 53, Imjeong-ro, Mapo-gu, Seoul, 04190, Korea', parking:'픽업 시 가게 앞 주정차 가능', account:'신한은행 110-626-053822 김이레 (세이레)',
+  instagram:'seire_flowerworks', kakao:'http://pf.kakao.com/_xnLxjEX', offHours:'10:00–19:00 외 시간 픽업은 카카오 채널로 문의해 주세요. 일정 확인 후 확정해 드려요.',
   menu:[
     {id:'bq',cat:'부케',name:'화이트 윈터 부케',en:'White Winter',tag:'시그니처',desc:'하얀 라넌큘러스와 스카비오사, 은빛 유칼립투스로 눈 내린 아침을 묶었어요. 트레이싱지와 리넨 리본으로 포장해요.',flowers:'라넌큘러스 · 스카비오사 · 유칼립투스 블랙잭',sizes:[['S',48000],['M',68000],['L',98000]],photo:'',soldout:false,colors:['#e9ece6','#b9c4bb','#7f8f83']},
     {id:'rb',cat:'부케',name:'루비 베리 부케',en:'Ruby Berry',tag:'추천',desc:'버건디 장미와 일렉스 열매, 짙은 그린을 섞은 연말 선물용 부케예요. 와인빛 톤으로 차분하게 잡았어요.',flowers:'장미 · 일렉스 · 아마란서스 · 스키미아',sizes:[['S',52000],['M',75000],['L',110000]],photo:'',soldout:false,colors:['#8c2f3c','#5c1f2a','#2f3a32']},
@@ -362,8 +365,9 @@ const fromPrice = m => m.sizes.length>1 ? `${won(m.sizes[0][1])}부터` : won(m.
 const head = (kicker, eyebrow, title, lede) => `
   <div class="page-head"><span class="kicker">${kicker}</span><span class="today">${fmtDay(today)}</span></div>
   <p class="eyebrow">${eyebrow}</p><h1>${title}</h1>${lede?`<p class="lede">${lede}</p>`:''}<hr class="rule">`;
-const foot = () => `<div class="foot"><span>문의는 인스타그램 DM으로 보내 주세요</span>
-  <a class="ig" href="https://instagram.com/${esc(C.instagram)}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(C.instagram)}</a></div>
+const foot = () => `<div class="foot"><span>문의는 카카오 채널로 보내 주세요</span><div class="foot-links">
+  ${C.kakao?`<a class="ig kakao" href="${esc(C.kakao)}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 채널 문의</a>`:''}
+  <a class="ig" href="https://instagram.com/${esc(C.instagram)}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(C.instagram)}</a></div></div>
   ${C.demo?'<p class="proto">미리보기 · 메뉴·가격·일정은 예시이고 예약은 이 브라우저에만 저장돼요</p>':''}`;
 
 /* ---------- schedule helpers ---------- */
@@ -375,10 +379,15 @@ function bookableDays(){
 const isClosed = d => C.closedDow.includes(d.getDay()) || C.closedDates.includes(ymd(d));
 function slots(){
   const [oh,om]=C.open.split(':').map(Number),[ch,cm]=C.close.split(':').map(Number);
-  const out=[]; for(let t=oh*60+om;t<ch*60+cm;t+=C.step) out.push(`${pad(Math.floor(t/60))}:${pad(t%60)}`); return out;
+  const out=[]; for(let t=oh*60+om;t<=ch*60+cm;t+=C.step) out.push(`${pad(Math.floor(t/60))}:${pad(t%60)}`); return out;
 }
-const isFull = (date,time) => ((C.taken[date]||{})[time]||0) >= C.slotCapacity;
+const toMin = t => {const [h,m]=t.split(':').map(Number);return h*60+m};
+const isPast = (date,time) => { if(date!==ymd(new Date())) return false; const n=new Date(); return toMin(time) < n.getHours()*60+n.getMinutes()+(C.sameDayHours||0)*60; };
+const isFull = (date,time) => ((C.taken[date]||{})[time]||0) >= C.slotCapacity || isPast(date,time);
 const dayFull = d => slots().every(t=>isFull(ymd(d),t));
+const daysUntil = s => Math.round((parseYmd(s)-today)/864e5);
+const seasonal = s => !!s && daysUntil(s) < (C.designDays||0);
+const nl = s => esc(s).replace(/\n/g,'<br>');
 
 /* ---------- pages ---------- */
 const PAGES = {
@@ -412,8 +421,9 @@ function renderReserve(){
   const m=C.menu.find(x=>x.id===state.item);
   const ds=bookableDays(); const lead=ds[0].getDay();
   main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'꽃 예약',
-    `꽃을 고르고 픽업 날짜와 시간을 정해 주세요. 픽업 ${C.leadDays}일 전까지 예약할 수 있어요.`) + `
-    <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}</td></tr>
+    `꽃을 고르고 픽업 날짜와 시간을 정해 주세요. 디자인은 픽업 ${C.designDays}일 전까지 고를 수 있고, 그 뒤 예약은 당일 좋은 계절꽃으로 준비해요.`) + `
+    <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
+      <tr><th>디자인</th><td>픽업 ${C.designDays}일 전까지 지정 가능<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small></td></tr>
       <tr><th>결제</th><td>계좌이체 · 예약 후 24시간 안에 입금</td></tr>
       <tr><th>제작</th><td>픽업 당일 아침에 만들어요</td></tr></table>
 
@@ -431,11 +441,11 @@ function renderReserve(){
       ${Array.from({length:lead},()=>'<span class="day blank"></span>').join('')}
       ${ds.map((d,i)=>{const k=ymd(d);const off=isClosed(d)||dayFull(d);
         return `<button class="day" role="radio" aria-checked="${state.date===k}" data-date="${k}" ${off?'disabled':''} aria-label="${fmtDay(d)}${off?' 예약 불가':''}">${d.getDate()}<small>${i===0||d.getDate()===1?(d.getMonth()+1)+'월':''}</small></button>`}).join('')}
-    </div></div>
+    </div>${seasonal(state.date)?`<p class="notice">픽업 ${C.designDays}일 전이 지나 디자인을 지정할 수 없는 날짜예요. 고르신 꽃과 같은 크기·가격으로, 그날 가장 좋은 계절꽃으로 준비해 드려요.</p>`:''}</div>
 
     <div class="sect"><span class="t">방문 시간</span><small>${C.step}분 단위</small></div>
     <div class="box">${state.date?(()=>{const sl=slots();const anyFull=sl.some(t=>isFull(state.date,t));
-      return `<div class="times" role="radiogroup" aria-label="방문 시간">${sl.map(t=>`<button class="time" role="radio" aria-checked="${state.time===t}" data-time="${t}" ${isFull(state.date,t)?'disabled':''}>${t}</button>`).join('')}</div>${anyFull?'<p class="hint">줄 그어진 시간은 예약이 다 찼어요.</p>':''}`})():'<p class="hint" style="margin:0">픽업 날짜를 먼저 골라 주세요.</p>'}</div>
+      return `<div class="times" role="radiogroup" aria-label="방문 시간">${sl.map(t=>`<button class="time" role="radio" aria-checked="${state.time===t}" data-time="${t}" ${isFull(state.date,t)?'disabled':''}>${t}</button>`).join('')}</div>${anyFull?'<p class="hint">줄 그어진 시간은 예약할 수 없어요.</p>':''}${C.offHours?`<p class="hint">${esc(C.offHours)}</p>`:''}`})():'<p class="hint" style="margin:0">픽업 날짜를 먼저 골라 주세요.</p>'}</div>
 
     <div class="sect"><span class="t">주문 정보</span></div>
     <div class="box">
@@ -461,7 +471,7 @@ function renderReserve(){
       </ol>
       <div class="warn"><b>예약이 확정된 뒤에는 취소·환불이 어려워요</b>
         생화는 픽업 날짜에 맞춰 미리 주문하고 당일 아침에 만들어요. 그래서 입금이 확인된 뒤에는 취소나 환불을 해 드리기 어려워요.
-        <ul><li>입금 전이라면 언제든 취소하셔도 괜찮아요.</li><li>픽업 날짜·시간 변경은 3일 전까지 DM으로 알려 주세요.</li></ul></div>
+        <ul><li>입금 전이라면 언제든 취소하셔도 괜찮아요.</li><li>픽업 날짜·시간 변경은 3일 전까지 카카오 채널로 알려 주세요.</li></ul></div>
       <label class="agree"><input type="checkbox" id="a1" data-a="agree1" ${state.agree1?'checked':''}><span>위 안내를 모두 읽었고, <b>입금 확인 후 예약이 확정되고, 확정된 뒤에는 취소·환불이 되지 않는 점</b>에 동의합니다.</span></label>
       <label class="agree"><input type="checkbox" id="a2" data-a="agree2" ${state.agree2?'checked':''}><span>예약 확인과 픽업 안내를 위해 이름·연락처·이메일을 받습니다. 픽업이 끝나면 정보는 삭제합니다.</span></label>
     </div>
@@ -474,7 +484,7 @@ function renderReserve(){
 function summaryHTML(){
   const m=C.menu.find(x=>x.id===state.item); const price=m?m.sizes[state.size][1]*state.qty:0;
   return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${m.sizes.length>1?' · '+esc(m.sizes[state.size][0]):''} × ${state.qty}`:'—'}</span></div>
-    <div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>
+    <div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>${seasonal(state.date)?'<div class="srow"><span>디자인</span><span>당일 계절꽃으로 준비</span></div>':''}
     <div class="total"><span>합계</span><b>${won(price)}</b></div>`;
 }
 function missing(){
@@ -512,7 +522,7 @@ function renderDone(){
       <p class="hint" style="margin:0">예약 번호를 캡처해 두시면 픽업할 때 편해요.</p></div>
     <table class="spec" style="margin-top:16px">
       <tr><th>꽃</th><td>${esc(r.itemName)}${r.sizeName&&r.sizeName!=='단일'?' · '+esc(r.sizeName):''} × ${r.qty}</td></tr>
-      <tr><th>픽업</th><td>${fmtDay(parseYmd(r.date))} ${esc(r.time)}</td></tr>
+      <tr><th>픽업</th><td>${fmtDay(parseYmd(r.date))} ${esc(r.time)}</td></tr>${r.design==='계절꽃'?'<tr><th>디자인</th><td>당일 계절꽃으로 준비</td></tr>':''}
       <tr><th>입금 금액</th><td><b>${won(r.total)}</b></td></tr>
       <tr><th>입금 계좌</th><td>${esc(C.account)}<br><small>24시간 안에 입금해 주세요</small></td></tr>
     </table>
@@ -545,15 +555,15 @@ async function doLookup(){
 function renderPickup(){
   main.innerHTML = head('Pickup','매장 픽업','픽업 안내','예약하신 날짜와 시간에 매장에서 꽃을 받아 가세요.') + `
     <table class="spec">
-      <tr><th>매장</th><td>세이레 플라워웍스<br><small>${esc(C.address)}</small></td></tr>
-      <tr><th>픽업 시간</th><td>${C.open} – ${C.close} · ${C.step}분 단위 예약</td></tr>
-      <tr><th>휴무</th><td>${C.closedDow.length?'매주 '+C.closedDow.map(d=>DOW[d]+'요일').join(', '):'없음'}</td></tr>
-      <tr><th>주차</th><td><small>${esc(C.parking)}</small></td></tr>
+      <tr><th>매장</th><td>세이레 플라워웍스<br><small>${nl(C.address)}</small></td></tr>
+      <tr><th>픽업 시간</th><td>${C.open} – ${C.close} · ${C.step}분 단위 예약${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
+      <tr><th>휴무</th><td>${C.closedDow.length?'매주 '+C.closedDow.map(d=>DOW[d]+'요일').join(', '):'정기 휴무 없음'}${C.closedDates.length?`<br><small>쉬는 날: ${C.closedDates.map(s=>fmtDay(parseYmd(s))).join(', ')}</small>`:''}</td></tr>
+      <tr><th>주차</th><td>${esc(C.parking)}</td></tr>
     </table>
     <div class="sect"><span class="t">받아 가실 때</span></div>
     <div class="box"><ol class="steps">
       <li><span class="n">1</span><div><b>예약 번호 또는 성함</b><p>매장에서 예약 번호나 주문자 성함을 말씀해 주세요.</p></div></li>
-      <li><span class="n">2</span><div><b>시간을 지켜 주세요</b><p>생화는 온도에 예민해서 정해진 시간에 맞춰 마지막 손질을 해요. 30분 넘게 늦으시면 DM으로 알려 주세요.</p></div></li>
+      <li><span class="n">2</span><div><b>시간을 지켜 주세요</b><p>생화는 온도에 예민해서 정해진 시간에 맞춰 마지막 손질을 해요. 30분 넘게 늦으시면 카카오 채널로 알려 주세요.</p></div></li>
       <li><span class="n">3</span><div><b>차가운 바람 조심</b><p>영하의 날씨에는 꽃잎이 얼 수 있어요. 차로 옮기실 때는 히터 바람이 직접 닿지 않게 해 주세요.</p></div></li>
     </ol></div>
     <div class="sect"><span class="t">겨울 꽃 관리</span></div>
@@ -565,11 +575,11 @@ function renderPickup(){
 function renderPolicy(){
   main.innerHTML = head('Policy','예약·환불','예약·환불 안내') + `
     <table class="spec">
-      <tr><th>예약 마감</th><td>픽업 ${C.leadDays}일 전까지</td></tr>
+      <tr><th>디자인 지정</th><td>픽업 ${C.designDays}일 전까지<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small></td></tr>
       <tr><th>입금 기한</th><td>예약 후 24시간 안에<br><small>기한이 지나면 예약이 취소될 수 있어요</small></td></tr>
       <tr><th>입금 전 취소</th><td>언제든 가능해요</td></tr>
       <tr><th>입금 후 취소</th><td>취소·환불이 어려워요</td></tr>
-      <tr><th>날짜 변경</th><td>픽업 3일 전까지 DM으로 요청<br><small>남은 시간대를 보고 바꿔 드려요</small></td></tr>
+      <tr><th>날짜 변경</th><td>픽업 3일 전까지 카카오 채널로 요청<br><small>남은 시간대를 보고 바꿔 드려요</small></td></tr>
     </table>
     <div class="warn"><b>왜 환불이 어려운가요?</b>
       예약된 꽃은 경매와 도매시장에서 날짜에 맞춰 따로 들여와요. 들여온 생화는 다른 손님께 다시 쓰기 어려워서, 입금 뒤에는 환불 대신 날짜 변경으로 도와드리고 있어요.</div>
