@@ -416,7 +416,7 @@ function renderMenu(){
     ${shown.map(sec=>{const list=C.menu.filter(m=>(m.section||'상시 메뉴')===sec); return `
     <div class="season"><div class="season-title"><i>SEIRE FLOWER WORKS</i>${esc(sec)}</div><span class="season-count">${list.length} ITEMS</span></div>
     <ol class="menu-list">${list.map((m,i)=>{
-      const tag=m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정|시즌/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
+      const tag=m.consult?'':m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정|시즌/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
       const sizes=!m.consult&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="flowers">${m.sizes.map(s=>`${esc(s[0])} ${sizeLabel(s)}`).join(' · ')}</p>`:'';
       const btn=m.consult?(C.kakao?`<a class="mini" href="${esc(C.kakao)}" target="_blank" rel="noopener">카카오 채널 상담</a>`:''):`<button class="mini" data-book="${esc(m.id)}" ${m.soldout?'disabled':''}>이 꽃 예약</button>`;
       return `<li class="mitem"><span class="mno">${pad(i+1)}</span>${thumb(m)}
