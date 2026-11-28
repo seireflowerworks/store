@@ -206,6 +206,9 @@ h1{font-size:26px;line-height:1.3;margin:0 0 12px;font-weight:600;text-wrap:bala
 .foot-links{display:flex;gap:8px;flex-wrap:wrap}
 .ig.kakao{background:#fee500;color:#191919;border-color:#fee500}
 .notice{margin:12px 0 0;padding:12px 14px;border-radius:6px;background:var(--moss);color:var(--moss-fg);font-size:13.5px}
+.pick-head{margin:14px 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
+.pick-head:first-child{margin-top:0}
+a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--fg)}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 
 @media (max-width:520px){
@@ -305,7 +308,8 @@ const DEMO_CONFIG = {
   closedDow:[], closedDates:['2027-01-01'], slotCapacity:5,
   address:'서울시 마포구 임정로 53 (신공덕동) 1층\n1F, 53, Imjeong-ro, Mapo-gu, Seoul, 04190, Korea', parking:'픽업 시 가게 앞 주정차 가능', account:'신한은행 110-626-053822 김이레 (세이레)',
   instagram:'seire_flowerworks', kakao:'http://pf.kakao.com/_xnLxjEX', offHours:'10:00–19:00 외 시간 픽업은 카카오 채널로 문의해 주세요. 일정 확인 후 확정해 드려요.',
-  menu:[
+  menu:[],
+  _oldmenu:[
     {id:'bq',cat:'부케',name:'화이트 윈터 부케',en:'White Winter',tag:'시그니처',desc:'하얀 라넌큘러스와 스카비오사, 은빛 유칼립투스로 눈 내린 아침을 묶었어요. 트레이싱지와 리넨 리본으로 포장해요.',flowers:'라넌큘러스 · 스카비오사 · 유칼립투스 블랙잭',sizes:[['S',48000],['M',68000],['L',98000]],photo:'',soldout:false,colors:['#e9ece6','#b9c4bb','#7f8f83']},
     {id:'rb',cat:'부케',name:'루비 베리 부케',en:'Ruby Berry',tag:'추천',desc:'버건디 장미와 일렉스 열매, 짙은 그린을 섞은 연말 선물용 부케예요. 와인빛 톤으로 차분하게 잡았어요.',flowers:'장미 · 일렉스 · 아마란서스 · 스키미아',sizes:[['S',52000],['M',75000],['L',110000]],photo:'',soldout:false,colors:['#8c2f3c','#5c1f2a','#2f3a32']},
     {id:'wr',cat:'리스·스왝',name:'에버그린 리스',en:'Evergreen Wreath',tag:'12월 한정',desc:'편백과 블루아이스, 목화와 솔방울로 만든 문 리스예요. 생화 소재라 2–3주 지나면 자연스럽게 드라이돼요.',flowers:'편백 · 블루아이스 · 목화 · 솔방울',sizes:[['30cm',78000],['40cm',105000]],photo:'',soldout:false,colors:['#3f5a45','#6f8f78','#c9d3c7']},
@@ -337,8 +341,9 @@ const DEMO = {
   },
   createReservation(p){
     const m = DEMO_CONFIG.menu.find(x=>x.id===p.item); if(!m) throw new Error('선택한 꽃을 찾지 못했어요.');
-    const size = m.sizes[p.size]; const code = `SFW-${p.date.slice(5).replace('-','')}-${Math.floor(Math.random()*9000)+1000}`;
-    const r = {code,name:p.name,phone:p.phone.replace(/\D/g,''),item:m.id,itemName:m.name,sizeName:size[0],qty:p.qty,date:p.date,time:p.time,total:size[1]*p.qty,status:'입금 대기',qtySlots:1};
+    const size = m.sizes[p.size]; const amt = size[2].includes(Number(p.amount)) ? Number(p.amount) : size[1];
+    const code = `SFW-${p.date.slice(5).replace('-','')}-${Math.floor(Math.random()*9000)+1000}`;
+    const r = {code,name:p.name,phone:p.phone.replace(/\D/g,''),item:m.id,itemName:m.name,sizeName:size[0]+(size[2].length>1?' ('+won(amt)+')':''),qty:p.qty,date:p.date,time:p.time,total:amt*p.qty,status:'입금 대기',qtySlots:1,design:seasonal(p.date)?'계절꽃':'지정'};
     const all=demoStore.get(); all.push(r); demoStore.set(all); return r;
   },
   lookup(name, phone){
@@ -350,7 +355,7 @@ const DEMO = {
 
 /* ---------- state ---------- */
 let C = null; // config
-const state = {route:'reserve', cat:'전체', item:null, size:0, date:null, time:null, qty:1,
+const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, date:null, time:null, qty:1,
   name:'', phone:'', payer:'', email:'', ribbon:'', note:'', agree1:false, agree2:false, last:null, busy:false, error:''};
 
 const thumb = m => m.photo
@@ -360,7 +365,11 @@ const thumb = m => m.photo
   radial-gradient(34% 30% at 66% 52%, ${m.colors[1]}, transparent 72%),
   radial-gradient(60% 50% at 50% 90%, ${m.colors[2]}, transparent 80%),
   linear-gradient(160deg, ${m.colors[2]}, #1c2420)"><span>PHOTO</span></div>`;
-const fromPrice = m => m.sizes.length>1 ? `${won(m.sizes[0][1])}부터` : won(m.sizes[0][1]);
+const num = n => Number(n).toLocaleString('ko-KR');
+const sizeLabel = s => s[2].length>1 ? `${num(Math.min(...s[2]))}~${won(Math.max(...s[2]))}` : won(s[1]);
+const fromPrice = m => { if(m.consult) return '상담 후 예약'; const all=m.sizes.flatMap(s=>s[2]); const lo=Math.min(...all); return all.length>1 ? `${won(lo)}부터` : won(lo); };
+const curAmt = m => { const s=m.sizes[state.size]; return s[2][state.amt] ?? s[1]; };
+const SECTIONS = () => [...new Set(C.menu.map(m=>m.section||'상시 메뉴'))];
 
 const head = (kicker, eyebrow, title, lede) => `
   <div class="page-head"><span class="kicker">${kicker}</span><span class="today">${fmtDay(today)}</span></div>
@@ -393,27 +402,28 @@ const nl = s => esc(s).replace(/\n/g,'<br>');
 const PAGES = {
   reserve:{group:'예약',name:'꽃 예약',render:renderReserve},
   lookup:{group:'예약',name:'예약 조회',render:renderLookup},
-  menu:{group:'매장 메뉴',name:'',render:renderMenu},
+  menu:{group:'매장',name:'매장 메뉴',render:renderMenu},
   pickup:{group:'안내',name:'픽업 안내',render:renderPickup},
   policy:{group:'안내',name:'예약·환불 안내',render:renderPolicy},
 };
 
 function renderMenu(){
-  const cats=['전체',...new Set(C.menu.map(m=>m.cat).filter(Boolean))];
-  const list=C.menu.filter(m=>state.cat==='전체'||m.cat===state.cat);
-  main.innerHTML = head('Menu','SEASON · 매장 꽃 시리즈','매장 메뉴',
-    '이번 시즌 매장에서 준비하는 꽃 시리즈예요. 꽃 수급에 따라 소재는 비슷한 톤의 다른 꽃으로 바뀔 수 있어요.') + `
-    <div class="season"><div class="season-title"><i>SEIRE FLOWER WORKS</i>${esc(C.season)}</div><span class="season-count">${C.menu.length} SERIES</span></div>
-    <div class="filters" role="group" aria-label="종류">${cats.map(k=>`<button class="fchip" data-cat="${esc(k)}" aria-pressed="${state.cat===k}">${esc(k)}</button>`).join('')}</div>
-    <ol class="menu-list">${list.map(m=>{
-      const i=C.menu.indexOf(m)+1;
-      const tag=m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
-      return `<li class="mitem"><span class="mno">${pad(i)}</span>${thumb(m)}
+  const secs=SECTIONS();
+  const shown=secs.filter(s=>state.cat==='전체'||state.cat===s);
+  main.innerHTML = head('Menu','MENU · 매장 꽃 메뉴','매장 메뉴',
+    '시즌 메뉴와 상시 메뉴예요. 꽃 수급에 따라 소재는 비슷한 톤의 다른 꽃으로 바뀔 수 있어요.') + `
+    <div class="filters" role="group" aria-label="메뉴 구분">${['전체',...secs].map(k=>`<button class="fchip" data-cat="${esc(k)}" aria-pressed="${state.cat===k}">${esc(k)}</button>`).join('')}</div>
+    ${shown.map(sec=>{const list=C.menu.filter(m=>(m.section||'상시 메뉴')===sec); return `
+    <div class="season"><div class="season-title"><i>SEIRE FLOWER WORKS</i>${esc(sec)}</div><span class="season-count">${list.length} ITEMS</span></div>
+    <ol class="menu-list">${list.map((m,i)=>{
+      const tag=m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정|시즌/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
+      const sizes=!m.consult&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="flowers">${m.sizes.map(s=>`${esc(s[0])} ${sizeLabel(s)}`).join(' · ')}</p>`:'';
+      const btn=m.consult?(C.kakao?`<a class="mini" href="${esc(C.kakao)}" target="_blank" rel="noopener">카카오 채널 상담</a>`:''):`<button class="mini" data-book="${esc(m.id)}" ${m.soldout?'disabled':''}>이 꽃 예약</button>`;
+      return `<li class="mitem"><span class="mno">${pad(i+1)}</span>${thumb(m)}
         <div class="mbody"><p class="mname"><b>${esc(m.name)}</b><em>${esc(m.en)}</em></p>
-        <p class="mdesc">${esc(m.desc)}</p><p class="flowers">${esc(m.flowers)}</p>
-        <div class="mfoot"><span class="price">${fromPrice(m)}</span>${m.sizes.length>1?`<span class="flowers">${m.sizes.map(s=>esc(s[0])).join(' / ')}</span>`:''}${tag}
-        <button class="mini" data-book="${esc(m.id)}" ${m.soldout?'disabled':''}>이 꽃 예약</button></div></div></li>`}).join('')}
-    </ol>` + foot();
+        <p class="mdesc">${esc(m.desc)}</p>${m.flowers?`<p class="flowers">${esc(m.flowers)}</p>`:''}${sizes}
+        <div class="mfoot"><span class="price">${fromPrice(m)}</span>${tag}${btn}</div></div></li>`}).join('')}
+    </ol>`}).join('')}` + foot();
 }
 
 function renderReserve(){
@@ -429,11 +439,15 @@ function renderReserve(){
 
     <div class="sect" id="s-item"><span class="t">꽃 고르기</span><small>${esc(C.season)}</small></div>
     <div class="box">
-      <div class="pick-grid" role="radiogroup" aria-label="꽃 선택">${C.menu.map(x=>`
+      ${SECTIONS().map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult); if(!list.length) return ''; return `
+      <p class="pick-head">${esc(sec)}</p>
+      <div class="pick-grid" role="radiogroup" aria-label="${esc(sec)}">${list.map(x=>`
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
           <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)}</span></button>`).join('')}
-      </div>
-      ${m&&m.sizes.length>1?`<div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${won(s[1])}</button>`).join('')}</div>`:''}
+      </div>`}).join('')}
+      ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
+      ${m&&m.sizes[state.size][2].length>1?`<p class="pick-head">예산</p><div class="sizes" role="radiogroup" aria-label="예산">${m.sizes[state.size][2].map((v,i)=>`<button class="fchip" role="radio" aria-pressed="${state.amt===i}" aria-checked="${state.amt===i}" data-amt="${i}">${won(v)}</button>`).join('')}</div><p class="hint">고르신 예산에 맞춰 그날 좋은 꽃으로 구성해 드려요.</p>`:''}
+      ${C.menu.some(x=>x.consult)?`<p class="hint">${C.menu.filter(x=>x.consult).map(x=>esc(x.name)).join(', ')}는 카카오 채널 상담 후 예약해 주세요.</p>`:''}
     </div>
 
     <div class="sect"><span class="t">픽업 날짜</span><small>${C.closedDow.length?C.closedDow.map(d=>DOW[d]).join('·')+'요일 휴무':''}</small></div>
@@ -482,8 +496,9 @@ function renderReserve(){
   updateSubmit();
 }
 function summaryHTML(){
-  const m=C.menu.find(x=>x.id===state.item); const price=m?m.sizes[state.size][1]*state.qty:0;
-  return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${m.sizes.length>1?' · '+esc(m.sizes[state.size][0]):''} × ${state.qty}`:'—'}</span></div>
+  const m=C.menu.find(x=>x.id===state.item); const price=m?curAmt(m)*state.qty:0;
+  const sz=m?m.sizes[state.size]:null;
+  return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${sz[0]!=='단일'?' · '+esc(sz[0]):''}${sz[2].length>1?' ('+won(curAmt(m))+')':''} × ${state.qty}`:'—'}</span></div>
     <div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>${seasonal(state.date)?'<div class="srow"><span>디자인</span><span>당일 계절꽃으로 준비</span></div>':''}
     <div class="total"><span>합계</span><b>${won(price)}</b></div>`;
 }
@@ -504,7 +519,7 @@ async function submit(){
   if(missing().length||state.busy)return;
   state.busy=true; state.error=''; updateSubmit();
   try{
-    const r=await call('createReservation',{item:state.item,size:state.size,qty:state.qty,date:state.date,time:state.time,
+    const r=await call('createReservation',{item:state.item,size:state.size,amount:curAmt(C.menu.find(x=>x.id===state.item)),qty:state.qty,date:state.date,time:state.time,
       name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim()});
     state.last=r; state.busy=false;
     C=await call('getConfig'); renderDone(); scrollToBar();
@@ -609,14 +624,15 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t||!C)return;
   if(t.dataset.go){closeDrawer();go(t.dataset.go);return}
   if(t.dataset.cat){state.cat=t.dataset.cat;keep(renderMenu);return}
-  if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
-  if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.error='';keep(renderReserve);return}
-  if(t.dataset.size){state.size=+t.dataset.size;keep(renderReserve);return}
+  if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
+  if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.amt=0;state.error='';keep(renderReserve);return}
+  if(t.dataset.size){state.size=+t.dataset.size;state.amt=0;keep(renderReserve);return}
+  if(t.dataset.amt){state.amt=+t.dataset.amt;keep(renderReserve);return}
   if(t.dataset.date){state.date=t.dataset.date;state.error='';if(state.time&&isFull(state.date,state.time))state.time=null;keep(renderReserve);return}
   if(t.dataset.time){state.time=t.dataset.time;state.error='';keep(renderReserve);return}
   if(t.dataset.qty){state.qty=Math.max(1,Math.min(10,state.qty+ +t.dataset.qty));$('#qty').textContent=state.qty;updateSubmit();return}
   if(t.id==='submit'){submit();return}
-  if(t.id==='again'){Object.assign(state,{last:null,item:null,size:0,date:null,time:null,qty:1,ribbon:'',note:'',agree1:false,agree2:false,error:''});renderReserve();scrollToBar();return}
+  if(t.id==='again'){Object.assign(state,{last:null,item:null,size:0,amt:0,date:null,time:null,qty:1,ribbon:'',note:'',agree1:false,agree2:false,error:''});renderReserve();scrollToBar();return}
   if(t.id==='lookupBtn'){doLookup();return}
   if(t.id==='menuBtn'){$('#drawer').hidden=false;return}
   if(t.id==='drawerClose'||t.id==='drawerScrim'){closeDrawer();return}
