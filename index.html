@@ -470,8 +470,7 @@ function renderReserve(){
         <div class="f"><label for="f-phone">연락처 <span class="req">필수</span></label><input id="f-phone" data-k="phone" value="${esc(state.phone)}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel"></div>
         <div class="f full"><label for="f-payer">입금자명 · 주문자와 다를 때만</label><input id="f-payer" data-k="payer" value="${esc(state.payer)}" placeholder="비워 두면 주문자 이름으로 확인해요"></div>
         <div class="f full"><label for="f-email">이메일 <span class="req">필수</span></label><input id="f-email" data-k="email" value="${esc(state.email)}" placeholder="예약 안내 메일을 보내 드려요" inputmode="email" autocomplete="email"></div>
-        <div class="f full"><label for="f-ribbon">카드·리본 문구</label><input id="f-ribbon" data-k="ribbon" maxlength="30" value="${esc(state.ribbon)}" placeholder="예) 따뜻한 겨울 보내세요"><span class="count" id="ribbonCount">${state.ribbon.length}/30</span></div>
-        <div class="f full"><label for="f-note">요청 사항</label><textarea id="f-note" data-k="note" placeholder="원하시는 색감이나 피해야 할 꽃이 있으면 적어 주세요">${esc(state.note)}</textarea></div>
+        <div class="f full"><label for="f-note">원하시는 상품의 용도 / 특이사항</label><textarea id="f-note" data-k="note" placeholder="예) 부모님 결혼기념일 선물, 화이트 톤으로 부탁드려요 / 백합은 빼 주세요">${esc(state.note)}</textarea></div>
       </div>
     </div>
 
