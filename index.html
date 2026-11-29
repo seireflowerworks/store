@@ -436,8 +436,7 @@ function renderReserve(){
     T('reserve.lede')) + `
     <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>디자인</th><td>${T('reserve.design')}</td></tr>
-      <tr><th>결제</th><td>${T('reserve.payment')}</td></tr>
-      <tr><th>제작</th><td>${T('reserve.making')}</td></tr></table>
+      <tr><th>결제</th><td>${T('reserve.payment')}</td></tr></table>
 
     <div class="sect" id="s-item"><span class="t">꽃 고르기</span><small>${esc(C.season)}</small></div>
     <div class="box">
