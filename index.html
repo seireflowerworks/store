@@ -570,7 +570,7 @@ async function doLookup(){
 function renderPickup(){
   main.innerHTML = head('Pickup','매장 픽업','픽업 안내',T('pickup.lede')) + `
     <table class="spec">
-      <tr><th>매장</th><td>세이레 플라워웍스<br><small>${nl(C.address)}</small></td></tr>
+      <tr><th>매장</th><td>세이레<br><small>${nl(C.address)}</small></td></tr>
       <tr><th>픽업 시간</th><td>${C.open} – ${C.close} · ${C.step}분 단위 예약${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>휴무</th><td>${C.closedDow.length?'매주 '+C.closedDow.map(d=>DOW[d]+'요일').join(', '):'정기 휴무 없음'}${C.closedDates.length?`<br><small>쉬는 날: ${C.closedDates.map(s=>fmtDay(parseYmd(s))).join(', ')}</small>`:''}</td></tr>
       <tr><th>주차</th><td>${esc(C.parking)}</td></tr>
