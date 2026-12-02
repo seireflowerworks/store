@@ -237,7 +237,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--f
     </div>
     <div class="hero-actions">
       <button class="pill" data-go="lookup">예약 조회</button>
-      <button class="pill" data-go="reserve">꽃 예약하기 <span aria-hidden="true">→</span></button>
+      <button class="pill" data-go="reserve">WINTER SEASON <span aria-hidden="true">→</span></button>
     </div>
   </div>
 </section>
@@ -250,11 +250,11 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--f
         <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 2h20M1 8h14M1 14h20"/></svg>
       </button>
     </div>
-    <div class="crumb"><span id="crumbGroup">예약</span><b id="crumbName">꽃 예약</b></div>
+    <div class="crumb"><span id="crumbGroup">예약</span><b id="crumbName">WINTER SEASON</b></div>
     <nav class="chips" id="chips" aria-label="페이지">
-      <button class="chip" data-go="reserve">꽃 예약</button>
+      <button class="chip" data-go="reserve">WINTER SEASON</button>
       <button class="chip" data-go="lookup">예약 조회</button>
-      <button class="chip" data-go="menu">매장 메뉴</button>
+      <button class="chip" data-go="menu">상품 소개</button>
       <button class="chip" data-go="pickup">픽업 안내</button>
       <button class="chip" data-go="policy">예약·환불 안내</button>
     </nav>
@@ -268,10 +268,10 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--f
       <button class="icon-btn" id="drawerClose" aria-label="메뉴 닫기">✕</button>
     </div>
     <h3>예약</h3>
-    <button class="link" data-go="reserve">꽃 예약</button>
+    <button class="link" data-go="reserve">WINTER SEASON</button>
     <button class="link" data-go="lookup">예약 조회</button>
     <h3>매장</h3>
-    <button class="link" data-go="menu">매장 메뉴 · <span data-season>2026/2027 WINTER</span></button>
+    <button class="link" data-go="menu">상품 소개</button>
     <button class="link" data-go="pickup">픽업 안내</button>
     <button class="link" data-go="policy">예약·환불 안내</button>
     <button class="link" data-go="home">처음 화면</button>
@@ -402,9 +402,9 @@ const nl = s => esc(s).replace(/\n/g,'<br>');
 
 /* ---------- pages ---------- */
 const PAGES = {
-  reserve:{group:'예약',name:'꽃 예약',render:renderReserve},
+  reserve:{group:'예약',name:'WINTER SEASON',render:renderReserve},
   lookup:{group:'예약',name:'예약 조회',render:renderLookup},
-  menu:{group:'매장',name:'매장 메뉴',render:renderMenu},
+  menu:{group:'매장',name:'상품 소개',render:renderMenu},
   pickup:{group:'안내',name:'픽업 안내',render:renderPickup},
   policy:{group:'안내',name:'예약·환불 안내',render:renderPolicy},
 };
@@ -412,7 +412,7 @@ const PAGES = {
 function renderMenu(){
   const secs=SECTIONS();
   const shown=secs.filter(s=>state.cat==='전체'||state.cat===s);
-  main.innerHTML = head('Menu','MENU · 매장 꽃 메뉴','매장 메뉴',
+  main.innerHTML = head('Products','PRODUCTS · 상품 소개','상품 소개',
     T('menu.lede')) + `
     <div class="filters" role="group" aria-label="메뉴 구분">${['전체',...secs].map(k=>`<button class="fchip" data-cat="${esc(k)}" aria-pressed="${state.cat===k}">${esc(k)}</button>`).join('')}</div>
     ${shown.map(sec=>{const list=C.menu.filter(m=>(m.section||'상시 메뉴')===sec); return `
@@ -432,7 +432,7 @@ function renderReserve(){
   if(state.last) return renderDone();
   const m=C.menu.find(x=>x.id===state.item);
   const ds=bookableDays(); const lead=ds[0].getDay();
-  main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'꽃 예약',
+  main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'WINTER SEASON',
     T('reserve.lede')) + `
     <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>디자인</th><td>${T('reserve.design')}</td></tr>
@@ -440,7 +440,7 @@ function renderReserve(){
 
     <div class="sect" id="s-item"><span class="t">꽃 고르기</span><small>${esc(C.season)}</small></div>
     <div class="box">
-      ${SECTIONS().map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult); if(!list.length) return ''; return `
+      ${((s)=>s.length?s:SECTIONS())(SECTIONS().filter(sec=>sec===C.season||(m&&(m.section||'상시 메뉴')===sec))).map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult); if(!list.length) return ''; return `
       <p class="pick-head">${esc(sec)}</p>
       <div class="pick-grid" role="radiogroup" aria-label="${esc(sec)}">${list.map(x=>`
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
@@ -448,7 +448,7 @@ function renderReserve(){
       </div>`}).join('')}
       ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
       ${m&&m.sizes[state.size][2].length>1?`<p class="pick-head">예산</p><div class="sizes" role="radiogroup" aria-label="예산">${m.sizes[state.size][2].map((v,i)=>`<button class="fchip" role="radio" aria-pressed="${state.amt===i}" aria-checked="${state.amt===i}" data-amt="${i}">${won(v)}</button>`).join('')}</div><p class="hint">${T('reserve.budget')}</p>`:''}
-      ${C.menu.some(x=>x.consult)?`<p class="hint">${C.menu.filter(x=>x.consult).map(x=>esc(x.name)).join(', ')}는 카카오 채널 상담 후 예약해 주시기 바랍니다.</p>`:''}
+      ${m&&(m.section||'상시 메뉴')!==C.season&&C.menu.some(x=>x.consult)?`<p class="hint">${C.menu.filter(x=>x.consult).map(x=>esc(x.name)).join(', ')}는 카카오 채널 상담 후 예약해 주시기 바랍니다.</p>`:''}
     </div>
 
     <div class="sect"><span class="t">픽업 날짜</span><small>${C.closedDow.length?C.closedDow.map(d=>DOW[d]).join('·')+'요일 휴무':''}</small></div>
