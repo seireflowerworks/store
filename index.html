@@ -453,7 +453,7 @@ function renderReserve(){
       <tr><th>디자인</th><td>${T('reserve.design')}</td></tr>
       <tr><th>결제</th><td>${T('reserve.payment')}</td></tr></table>
 
-    <div class="sect" id="s-item"><span class="t">꽃 고르기</span><small>${esc(C.season)}</small></div>
+    <div class="sect" id="s-item"><span class="t">상품 고르기</span><small>${esc(C.season)}</small></div>
     <div class="box">
       ${((s)=>s.length?s:SECTIONS())(SECTIONS().filter(sec=>sec===C.season||(m&&(m.section||'상시 메뉴')===sec))).map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult); if(!list.length) return ''; return `
       <p class="pick-head">${esc(sec)}</p>
