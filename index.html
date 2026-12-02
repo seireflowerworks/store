@@ -211,6 +211,20 @@ h1{font-size:26px;line-height:1.3;margin:0 0 12px;font-weight:600;text-wrap:bala
 a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--fg)}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 
+button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background:#e6e8e3}
+.thumb .pcount{left:auto;right:5px;bottom:5px;padding:2px 5px;border-radius:3px;background:rgba(20,24,22,.55);color:#fff}
+#gal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.gal-scrim{position:absolute;inset:0;border:0;padding:0;background:rgba(14,17,15,.9);cursor:zoom-out}
+.gal-box{position:relative;width:min(560px,100%);display:flex;flex-direction:column;gap:10px}
+.gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:4px}
+.gal-track::-webkit-scrollbar{display:none}
+.gal-track figure{flex:0 0 100%;margin:0;scroll-snap-align:center}
+.gal-track img{display:block;width:100%;max-height:calc(100vh - 110px);object-fit:contain}
+.gal-bar{display:flex;align-items:center;gap:8px;color:#fff;font-size:13px}
+.gal-bar span{flex:1;min-width:0}
+.gal-bar em{font-family:var(--mono);font-style:normal;font-size:11px;opacity:.7;margin-left:8px}
+.gal-nav{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:15px;cursor:pointer}
+
 @media (max-width:520px){
   .fields{grid-template-columns:1fr}
   .mitem{grid-template-columns:72px 1fr}
@@ -357,8 +371,10 @@ let C = null; // config
 const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, date:null, time:null, qty:1,
   name:'', phone:'', payer:'', email:'', ribbon:'', note:'', agree1:false, agree2:false, last:null, busy:false, error:''};
 
-const thumb = m => m.photo
-  ? `<div class="thumb"><img src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>`
+const photoSrc = u => { u=String(u||'').trim(); const d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return d ? 'https://lh3.googleusercontent.com/d/'+d[1] : /^(https?:)?\/\/|^\//.test(u) ? u : 'images/'+u; };
+const photos = m => String(m.photo||'').split(/\s*[,\n]\s*/).filter(Boolean).map(photoSrc);
+const thumb = m => photos(m).length
+  ? `<button type="button" class="thumb" data-gal="${esc(m.id)}" aria-label="${esc(m.name)} 사진 크게 보기"><img src="${esc(photos(m)[0])}" alt="${esc(m.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover">${photos(m).length>1?`<span class="pcount">1/${photos(m).length}</span>`:''}</button>`
   : `<div class="thumb" style="background:
   radial-gradient(40% 32% at 35% 38%, ${m.colors[0]}, transparent 70%),
   radial-gradient(34% 30% at 66% 52%, ${m.colors[1]}, transparent 72%),
@@ -616,11 +632,24 @@ function go(r){
   if(location.hash!=='#'+r){try{history.replaceState(null,'','#'+r)}catch(e){}}
   scrollToBar();
 }
+let gal=null;
+function openGal(id){const m=C.menu.find(x=>x.id===id); if(!m)return; const ps=photos(m); if(!ps.length)return; closeGal(); gal={i:0,n:ps.length};
+  const el=document.createElement('div'); el.id='gal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label',m.name+' 사진');
+  el.innerHTML=`<button id="galScrim" class="gal-scrim" aria-label="닫기"></button><div class="gal-box"><div class="gal-track" id="galTrack">${ps.map((p,i)=>`<figure><img src="${esc(p)}" alt="${esc(m.name)} ${i+1}"></figure>`).join('')}</div>
+  <div class="gal-bar"><span><b>${esc(m.name)}</b><em id="galNo">1 / ${ps.length}</em></span>${ps.length>1?`<button class="gal-nav" data-gnav="-1" aria-label="이전 사진">←</button><button class="gal-nav" data-gnav="1" aria-label="다음 사진">→</button>`:''}<button id="galClose" class="gal-nav" aria-label="닫기">✕</button></div></div>`;
+  document.body.appendChild(el); document.body.style.overflow='hidden';
+  const tr=$('#galTrack'); tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth); if(gal&&i!==gal.i){gal.i=i;$('#galNo').textContent=`${i+1} / ${gal.n}`}},{passive:true});
+  $('#galClose').focus();}
+function galMove(d){if(!gal)return; const tr=$('#galTrack'); tr.scrollTo({left:((gal.i+d+gal.n)%gal.n)*tr.clientWidth,behavior:'smooth'});}
+function closeGal(){const el=$('#gal'); if(el)el.remove(); gal=null; document.body.style.overflow='';}
 function keep(fn){const y=scrollY;fn();window.scrollTo(0,y)}
 const closeDrawer=()=>{$('#drawer').hidden=true};
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t||!C)return;
+  if(t.dataset.gal){openGal(t.dataset.gal);return}
+  if(t.dataset.gnav){galMove(+t.dataset.gnav);return}
+  if(t.id==='galClose'||t.id==='galScrim'){closeGal();return}
   if(t.dataset.go){closeDrawer();go(t.dataset.go);return}
   if(t.dataset.cat){state.cat=t.dataset.cat;keep(renderMenu);return}
   if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
@@ -636,7 +665,7 @@ document.addEventListener('click',e=>{
   if(t.id==='menuBtn'){$('#drawer').hidden=false;return}
   if(t.id==='drawerClose'||t.id==='drawerScrim'){closeDrawer();return}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeGal()} if(gal&&e.key==='ArrowRight')galMove(1); if(gal&&e.key==='ArrowLeft')galMove(-1)});
 document.addEventListener('input',e=>{
   const k=e.target.dataset.k; if(k){state[k]=e.target.value;state.error='';if(k==='ribbon')$('#ribbonCount').textContent=`${state.ribbon.length}/30`;updateSubmit()}
 });
