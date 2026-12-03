@@ -318,7 +318,7 @@ const today = new Date(); today.setHours(0,0,0,0);
 const DEMO_CONFIG = {
   demo:true,
   season:'2026/2027 WINTER',
-  open:'10:00', close:'19:00', step:30, leadDays:0, rangeDays:30, designDays:3, sameDayHours:2,
+  open:'10:00', close:'19:00', step:30, leadDays:2, rangeDays:30, designDays:3, sameDayHours:2,
   closedDow:[], closedDates:['2027-01-01'], slotCapacity:5,
   address:'서울시 마포구 임정로 53 (신공덕동) 1층\n1F, 53, Imjeong-ro, Mapo-gu, Seoul, 04190, Korea', parking:'픽업 시 가게 앞 주정차 가능', account:'신한은행 110-626-053822 김이레 (세이레)',
   instagram:'seire_flowerworks', kakao:'http://pf.kakao.com/_xnLxjEX', offHours:'10:00–19:00 외 시간 픽업은 카카오 채널로 문의해 주시기 바랍니다. 일정 확인 후 확정해 드립니다.',
@@ -399,8 +399,9 @@ const foot = () => `<div class="foot"><span>${T('footer')}</span><div class="foo
 
 /* ---------- schedule helpers ---------- */
 function bookableDays(){
-  const out=[]; const s=new Date(today); s.setDate(s.getDate()+C.leadDays);
-  for(let i=0;i<C.rangeDays;i++){const d=new Date(s);d.setDate(s.getDate()+i);out.push(d)}
+  const out=[]; const s=new Date(today); let n=0; while(n<C.leadDays){s.setDate(s.getDate()+1); if(s.getDay()!==0) n++;} /* 일요일은 최소 예약일 계산에서 제외 */
+  const end=new Date(today); end.setDate(end.getDate()+C.leadDays+C.rangeDays);
+  for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
   return out;
 }
 const isClosed = d => C.closedDow.includes(d.getDay()) || C.closedDates.includes(ymd(d));
