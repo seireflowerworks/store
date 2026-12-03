@@ -457,7 +457,7 @@ function renderReserve(){
 
     <div class="sect" id="s-item"><span class="t">상품 고르기</span><small>${esc(C.season)}</small></div>
     <div class="box">
-      ${((s)=>s.length?s:SECTIONS())(SECTIONS().filter(sec=>sec===C.season||(m&&(m.section||'상시 메뉴')===sec))).map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult); if(!list.length) return ''; return `
+      ${((s)=>s.length?s:SECTIONS())(SECTIONS().filter(sec=>sec===C.season||(m&&(m.section||'상시 메뉴')===sec))).map(sec=>{const list=C.menu.filter(x=>(x.section||'상시 메뉴')===sec&&!x.consult&&(sec===C.season||x.id===state.item||!SECTIONS().includes(C.season))); if(!list.length) return ''; return `
       <p class="pick-head">${esc(sec)}</p>
       <div class="pick-grid" role="radiogroup" aria-label="${esc(sec)}">${list.map(x=>`
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
@@ -652,7 +652,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.gal){openGal(t.dataset.gal);return}
   if(t.dataset.gnav){galMove(+t.dataset.gnav);return}
   if(t.id==='galClose'||t.id==='galScrim'){closeGal();return}
-  if(t.dataset.go){closeDrawer();go(t.dataset.go);return}
+  if(t.dataset.go){closeDrawer();if(t.dataset.go==='reserve'){const mi=C.menu.find(x=>x.id===state.item);if(mi&&(mi.section||'상시 메뉴')!==C.season){state.item=null;state.size=0;state.amt=0}}go(t.dataset.go);return}
   if(t.dataset.cat){state.cat=t.dataset.cat;keep(renderMenu);return}
   if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
   if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.amt=0;state.error='';keep(renderReserve);return}
