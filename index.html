@@ -399,8 +399,10 @@ const foot = () => `<div class="foot"><span>${T('footer')}</span><div class="foo
 
 /* ---------- schedule helpers ---------- */
 function bookableDays(){
-  const out=[]; const s=new Date(today); let n=0; while(n<C.leadDays){s.setDate(s.getDate()+1); if(s.getDay()!==0) n++;} /* 일요일은 최소 예약일 계산에서 제외 */
-  const end=new Date(today); end.setDate(end.getDate()+C.leadDays+C.rangeDays);
+  const mi=C.menu.find(x=>x.id===state.item); const all=!!mi&&(mi.section||'상시 메뉴')!==C.season; /* ALL SEASONS: 달력 기준 leadDaysAll일, 시즌: 일요일 빼고 leadDays일 */
+  const lead=all?(C.leadDaysAll??1):C.leadDays;
+  const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(all||s.getDay()!==0) n++;}
+  const end=new Date(today); end.setDate(end.getDate()+lead+C.rangeDays);
   for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
   return out;
 }
@@ -448,7 +450,7 @@ function renderMenu(){
 function renderReserve(){
   if(state.last) return renderDone();
   const m=C.menu.find(x=>x.id===state.item);
-  const ds=bookableDays(); const lead=ds[0].getDay();
+  const ds=bookableDays(); const lead=ds[0].getDay(); if(state.date&&!ds.some(d=>ymd(d)===state.date)) state.date=null;
   main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'WINTER SEASON',
     T('reserve.lede')) + `
     <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
