@@ -400,7 +400,7 @@ const foot = () => `<div class="foot"><span>${T('footer')}</span><div class="foo
 /* ---------- schedule helpers ---------- */
 function bookableDays(){
   const mi=C.menu.find(x=>x.id===state.item); const all=!!mi&&(mi.section||'상시 메뉴')!==C.season; /* ALL SEASONS: 달력 기준 leadDaysAll일, 시즌: 일요일 빼고 leadDays일 */
-  const lead=all?(C.leadDaysAll??1):C.leadDays;
+  const lead=(mi&&mi.lead!=null)?mi.lead:(all?(C.leadDaysAll??1):C.leadDays);
   const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(all||s.getDay()!==0) n++;}
   const end=new Date(today); end.setDate(end.getDate()+lead+C.rangeDays);
   for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
