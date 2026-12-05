@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>if(!/^#(reserve|lookup|menu|pickup|policy)$/.test(location.hash))document.documentElement.classList.add('intro')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="seire-api" content="https://script.google.com/macros/s/AKfycbzgSjkYas7GVHdcJmNuwauF5AzDfyM0bN4ifyqeFlCFKbt8ZtvlEwui7M3g5usmAJPm/exec">
 <title>SEIRE FLOWER WORKS · 꽃 예약</title>
@@ -52,6 +53,10 @@ button,input,textarea,select{font:inherit;color:inherit}
 .hero-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,18,16,.15) 0%,rgba(14,18,16,0) 30%,rgba(14,18,16,.32) 50%,rgba(14,18,16,.84) 100%)}
 [hidden]{display:none!important}
+html.intro,html.intro body{overflow:hidden;overscroll-behavior:none}
+html.intro .hero{height:100vh;height:100dvh;min-height:0}
+html.intro body>*:not(#hero){display:none!important}
+html:not(.intro) #hero{display:none}
 #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero-note{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);left:max(16px,env(safe-area-inset-left,0px));font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:rgba(244,246,242,.55);border:1px dashed rgba(244,246,242,.35);padding:4px 10px;border-radius:999px}
 .hero-inner{position:relative;width:100%;max-width:720px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:0 32px}
@@ -238,9 +243,11 @@ button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background
 
 @media (max-width:520px){
   .fields{grid-template-columns:1fr}
-  .mitem{grid-template-columns:72px 1fr}
+  .mitem{grid-template-columns:1fr;gap:14px;padding:22px 0}
   .mno{display:none}
-  .thumb{width:72px}
+  .thumb{width:100%;aspect-ratio:4/5;border-radius:6px}
+  div.thumb{display:none}
+  .thumb .pcount{font-size:11px;padding:3px 7px;right:8px;bottom:8px}
   .spec th{width:30%}
 }
 @media (prefers-reduced-motion:reduce){#snow{display:none}}
@@ -667,7 +674,8 @@ function renderPage(r){
   PAGES[r].render();
 }
 function go(r){
-  if(r==='home'||!PAGES[r]){$('#hero').scrollIntoView({behavior:'smooth'});return}
+  if(r==='home'||!PAGES[r]){document.documentElement.classList.add('intro');window.scrollTo(0,0);try{history.replaceState(null,'',location.pathname)}catch(e){}return}
+  document.documentElement.classList.remove('intro');
   renderPage(r);
   if(location.hash!=='#'+r){try{history.replaceState(null,'','#'+r)}catch(e){}}
   scrollToBar();
@@ -702,7 +710,8 @@ function keep(fn){const y=scrollY;fn();window.scrollTo(0,y)}
 const closeDrawer=()=>{$('#drawer').hidden=true};
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button'); if(!t||!C)return;
+  const t=e.target.closest('button'); if(!t)return;
+  if(!C){ if(t.dataset.go&&PAGES[t.dataset.go]){document.documentElement.classList.remove('intro');try{history.replaceState(null,'','#'+t.dataset.go)}catch(e){}} return }
   if(t.id==='addrSearch'){openPostcode();return}
   if(t.id==='pcClose'){closePostcode();return}
   if(t.dataset.gal){openGal(t.dataset.gal);return}
