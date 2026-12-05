@@ -669,7 +669,7 @@ function openGal(id){const m=C.menu.find(x=>x.id===id); if(!m)return; const ps=p
 function galMove(d){if(!gal)return; const tr=$('#galTrack'); tr.scrollTo({left:((gal.i+d+gal.n)%gal.n)*tr.clientWidth,behavior:'smooth'});}
 let pcLoading=null;
 function loadPostcode(){ if(window.daum&&daum.Postcode) return Promise.resolve(); if(pcLoading) return pcLoading;
-  pcLoading=new Promise((ok,no)=>{const s=document.createElement('script'); s.src='https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; s.onload=ok; s.onerror=()=>{pcLoading=null;no()}; document.head.appendChild(s)}); return pcLoading; }
+  pcLoading=new Promise((ok,no)=>{const s=document.createElement('script'); s.src='https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; s.onload=ok; s.onerror=()=>{pcLoading=null;no()}; document.head.appendChild(s)}); return pcLoading; }
 function closePostcode(){const el=$('#pc'); if(el)el.remove(); document.body.style.overflow='';}
 async function openPostcode(){
   try{ await loadPostcode(); }catch(e){ alert('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주시기 바랍니다.'); return; }
