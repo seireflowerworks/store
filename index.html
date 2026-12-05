@@ -212,6 +212,7 @@ h1{font-size:26px;line-height:1.3;margin:0 0 12px;font-weight:600;text-wrap:bala
 .foot-links{display:flex;gap:8px;flex-wrap:wrap}
 .ig.kakao{background:#fee500;color:#191919;border-color:#fee500}
 s.was{color:var(--muted);font-weight:400;margin-right:5px}
+.eb.shipb{background:var(--moss);color:var(--moss-fg)}
 .eb{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--berry-soft);color:var(--berry);font-size:11px;font-weight:500;line-height:18px;vertical-align:1px}
 .zip-row{display:flex;gap:8px;align-items:center}
 .zip-row input{flex:1;min-width:0}
@@ -496,7 +497,7 @@ function renderReserve(){
       <p class="pick-head">${esc(sec)}</p>
       <div class="pick-grid" role="radiogroup" aria-label="${esc(sec)}">${list.map(x=>`
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
-          <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)}</span></button>`).join('')}
+          <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)+(x.ship?'<span class="eb shipb">택배 가능</span>':'')}</span></button>`).join('')}
       </div>`}).join('')}
       ${m&&m.opt?`<p class="pick-head">${esc(m.opt.label)}</p><div class="sizes" role="radiogroup" aria-label="${esc(m.opt.label)}">${m.opt.choices.map(v=>`<button class="fchip" role="radio" aria-pressed="${state.opt===v}" aria-checked="${state.opt===v}" data-opt="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
       ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
@@ -601,7 +602,7 @@ function renderDone(){
       <tr><th>꽃</th><td>${esc(r.itemName)}${r.sizeName&&r.sizeName!=='단일'?' · '+esc(r.sizeName):''} × ${r.qty}</td></tr>
       ${r.method==='ship'?`<tr><th>택배</th><td>${fmtDay(parseYmd(r.date))} 도착 희망<br><small>${esc(r.address||'')}</small></td></tr>`:`<tr><th>픽업</th><td>${fmtDay(parseYmd(r.date))} ${esc(r.time)}</td></tr>`}${r.design==='계절꽃'?'<tr><th>디자인</th><td>당일 계절꽃으로 준비</td></tr>':''}
       <tr><th>입금 금액</th><td><b>${won(r.total)}</b>${r.fee?`<br><small>택배비 ${won(r.fee)} 포함</small>`:''}</td></tr>
-      <tr><th>입금 계좌</th><td>${esc(C.account)}<br><small>${T('done.payNote')}</small></td></tr>
+      <tr><th>입금 계좌</th><td>${esc(C.account)} <button class="mini" id="copyAcct" type="button">계좌 복사</button><br><small>${T('done.payNote')}</small></td></tr>
     </table>
     <div class="row-btns"><button class="btn-line" data-go="lookup">예약 조회로 가기</button><button class="btn-line" id="again">새 예약하기</button></div>` + foot();
 }
@@ -624,7 +625,7 @@ async function doLookup(){
     out.innerHTML=hit.length?hit.map(r=>`
       <div class="res-card"><div class="top"><span class="code">${esc(r.code)}</span><span class="status ${r.status==='예약 확정'||r.status==='픽업 완료'?'ok':''}">${esc(r.status)}</span></div>
       <b>${esc(r.itemName)}${r.sizeName&&r.sizeName!=='단일'?' · '+esc(r.sizeName):''} × ${r.qty}</b>
-      <span class="hint" style="margin:0">${fmtDay(parseYmd(r.date))} ${r.method==='ship'?'택배 도착 희망':esc(r.time)+' 픽업'} · ${won(r.total)}</span></div>`).join('')
+      <span class="hint" style="margin:0">${fmtDay(parseYmd(r.date))} ${r.method==='ship'?'택배 도착 희망':esc(r.time)+' 픽업'} · ${won(r.total)}</span>${r.status==='입금 대기'&&C.account?`<span class="hint" style="margin:0">입금 계좌 ${esc(C.account)}</span>`:''}</div>`).join('')
       :'<p class="hint">일치하는 예약이 없습니다. 이름과 연락처를 예약 시와 동일하게 입력하셨는지 확인해 주시기 바랍니다.</p>';
   }catch(e){out.innerHTML=`<p class="hint">조회하지 못했습니다. 잠시 후 다시 시도해 주시기 바랍니다. (${esc(e)})</p>`}
 }
@@ -729,6 +730,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.time){state.time=t.dataset.time;state.error='';keep(renderReserve);return}
   if(t.dataset.qty){state.qty=Math.max(1,Math.min(10,state.qty+ +t.dataset.qty));$('#qty').textContent=state.qty;updateSubmit();return}
   if(t.id==='submit'){submit();return}
+  if(t.id==='copyAcct'){const num=(C.account.match(/[\d-]{8,}/)||[C.account])[0];(navigator.clipboard?navigator.clipboard.writeText(num):Promise.reject()).then(()=>{t.textContent='복사되었습니다'},()=>{t.textContent=num});return}
   if(t.id==='again'){Object.assign(state,{last:null,item:null,size:0,amt:0,date:null,time:null,qty:1,ribbon:'',note:'',agree1:false,agree2:false,error:''});renderReserve();scrollToBar();return}
   if(t.id==='lookupBtn'){doLookup();return}
   if(t.id==='menuBtn'){$('#drawer').hidden=false;return}
