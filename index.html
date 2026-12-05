@@ -520,7 +520,7 @@ function renderReserve(){
         <div class="f"><label for="f-name">주문자 이름 <span class="req">필수</span></label><input id="f-name" data-k="name" value="${esc(state.name)}" placeholder="홍길동" autocomplete="name"></div>
         <div class="f"><label for="f-phone">연락처 <span class="req">필수</span></label><input id="f-phone" data-k="phone" value="${esc(state.phone)}" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel"></div>
         <div class="f full"><label for="f-payer">입금자명 · 주문자와 다를 때만</label><input id="f-payer" data-k="payer" value="${esc(state.payer)}" placeholder="비워 두시면 주문자 이름으로 확인합니다"></div>
-        <div class="f full"><label for="f-email">이메일 <span class="req">필수</span></label><input id="f-email" data-k="email" value="${esc(state.email)}" placeholder="예약 안내 메일을 보내 드립니다" inputmode="email" autocomplete="email"></div>
+        <div class="f full"><label for="f-email">이메일 · 선택</label><input id="f-email" data-k="email" value="${esc(state.email)}" placeholder="적어 주시면 예약 안내 메일을 보내 드립니다" inputmode="email" autocomplete="email"></div>
         <div class="f full"><label for="f-note">원하시는 상품의 용도 / 특이사항</label><textarea id="f-note" data-k="note" placeholder="예) 부모님 결혼기념일 선물 / 화이트 톤 희망 / 백합 제외">${esc(state.note)}</textarea></div>
       </div>
     </div>
@@ -556,7 +556,7 @@ function missing(){
   const r=[]; if(!state.item)r.push('꽃'); if(!state.date)r.push(isShip()?'도착 희망일':'픽업 날짜'); if(!isShip()&&!state.time)r.push('방문 시간');
   if(isShip()){ if(!state.rname.trim())r.push('받는 분'); if(state.rphone.replace(/\D/g,'').length<9)r.push('받는 분 연락처'); if(state.zip.replace(/\D/g,'').length<5)r.push('우편번호'); if(!state.addr1.trim())r.push('주소'); }
   if(!state.name.trim())r.push('이름'); if(state.phone.replace(/\D/g,'').length<9)r.push('연락처');
-  if(!/^\S+@\S+\.\S+$/.test(state.email.trim()))r.push('이메일'); if(!state.agree1||!state.agree2)r.push('동의');
+  if(state.email.trim()&&!/^\S+@\S+\.\S+$/.test(state.email.trim()))r.push('이메일 형식'); if(!state.agree1||!state.agree2)r.push('동의');
   return r;
 }
 function updateSubmit(){
