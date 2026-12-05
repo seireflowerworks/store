@@ -389,7 +389,7 @@ const DEMO = {
 
 /* ---------- state ---------- */
 let C = null; // config
-const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, date:null, time:null, qty:1,
+const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, opt:'', date:null, time:null, qty:1,
   name:'', phone:'', payer:'', email:'', ribbon:'', note:'', method:'pickup', rname:'', rphone:'', zip:'', addr1:'', addr2:'', agree1:false, agree2:false, last:null, busy:false, error:''};
 
 const photoSrc = u => { u=String(u||'').trim(); const d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return d ? 'https://lh3.googleusercontent.com/d/'+d[1] : /^(https?:)?\/\/|^\//.test(u) ? u : 'images/'+u; };
@@ -491,6 +491,7 @@ function renderReserve(){
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
           <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)}</span></button>`).join('')}
       </div>`}).join('')}
+      ${m&&m.opt?`<p class="pick-head">${esc(m.opt.label)}</p><div class="sizes" role="radiogroup" aria-label="${esc(m.opt.label)}">${m.opt.choices.map(v=>`<button class="fchip" role="radio" aria-pressed="${state.opt===v}" aria-checked="${state.opt===v}" data-opt="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
       ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
       ${m&&m.sizes[state.size][2].length>1?`<p class="pick-head">예산</p><div class="sizes" role="radiogroup" aria-label="예산">${m.sizes[state.size][2].map((v,i)=>`<button class="fchip" role="radio" aria-pressed="${state.amt===i}" aria-checked="${state.amt===i}" data-amt="${i}">${won(v)}</button>`).join('')}</div><p class="hint">${T('reserve.budget')}</p>`:''}
       ${m&&m.ship?`<p class="pick-head">수령 방법</p><div class="sizes" role="radiogroup" aria-label="수령 방법"><button class="fchip" role="radio" aria-pressed="${!isShip()}" aria-checked="${!isShip()}" data-method="pickup">매장 픽업</button><button class="fchip" role="radio" aria-pressed="${isShip()}" aria-checked="${isShip()}" data-method="ship">택배 · +${won(C.shipFee??5000)}</button></div>`:''}
@@ -551,12 +552,12 @@ function renderReserve(){
 function summaryHTML(){
   const m=C.menu.find(x=>x.id===state.item); const fee=shipFee(); const price=m?curAmt(m)*state.qty+fee:0;
   const sz=m?m.sizes[state.size]:null;
-  return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${sz[0]!=='단일'?' · '+esc(sz[0]):''}${sz[2].length>1?' ('+won(curAmt(m))+')':''} × ${state.qty}`:'—'}</span></div>
+  return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${sz[0]!=='단일'?' · '+esc(sz[0]):''}${sz[2].length>1?' ('+won(curAmt(m))+')':''} ${m.opt&&state.opt?' · '+esc(m.opt.label)+' '+esc(state.opt):''} × ${state.qty}`:'—'}</span></div>
     ${isShip()?`<div class="srow"><span>택배 도착 희망일</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'}</span></div><div class="srow"><span>택배비</span><span>${won(fee)}</span></div>`:`<div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>`}${seasonal(state.date)?'<div class="srow"><span>디자인</span><span>당일 계절꽃으로 준비</span></div>':''}
     <div class="total"><span>합계</span><b>${won(price)}</b></div>`;
 }
 function missing(){
-  const r=[]; if(!state.item)r.push('꽃'); if(!state.date)r.push(isShip()?'도착 희망일':'픽업 날짜'); if(!isShip()&&!state.time)r.push('방문 시간');
+  const r=[]; if(!state.item)r.push('꽃'); {const mo=C.menu.find(x=>x.id===state.item); if(mo&&mo.opt&&!mo.opt.choices.includes(state.opt))r.push(mo.opt.label);} if(!state.date)r.push(isShip()?'도착 희망일':'픽업 날짜'); if(!isShip()&&!state.time)r.push('방문 시간');
   if(isShip()){ if(!state.rname.trim())r.push('받는 분'); if(state.rphone.replace(/\D/g,'').length<9)r.push('받는 분 연락처'); if(state.zip.replace(/\D/g,'').length<5)r.push('우편번호'); if(!state.addr1.trim())r.push('주소'); }
   if(!state.name.trim())r.push('이름'); if(state.phone.replace(/\D/g,'').length<9)r.push('연락처');
   if(state.email.trim()&&!/^\S+@\S+\.\S+$/.test(state.email.trim()))r.push('이메일 형식'); if(!state.agree1||!state.agree2)r.push('동의');
@@ -574,7 +575,7 @@ async function submit(){
   state.busy=true; state.error=''; updateSubmit();
   try{
     const r=await call('createReservation',{item:state.item,size:state.size,amount:curAmt(C.menu.find(x=>x.id===state.item)),qty:state.qty,date:state.date,time:isShip()?'':state.time,
-      name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim(),method:isShip()?'ship':'pickup',rname:state.rname.trim(),rphone:state.rphone.trim(),zip:state.zip.trim(),addr1:state.addr1.trim(),addr2:state.addr2.trim()});
+      name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim(),opt:state.opt,method:isShip()?'ship':'pickup',rname:state.rname.trim(),rphone:state.rphone.trim(),zip:state.zip.trim(),addr1:state.addr1.trim(),addr2:state.addr2.trim()});
     state.last=r; state.busy=false;
     C=await call('getConfig'); renderDone(); scrollToBar();
   }catch(err){
@@ -709,9 +710,10 @@ document.addEventListener('click',e=>{
   if(t.id==='galClose'||t.id==='galScrim'){closeGal();return}
   if(t.dataset.go){closeDrawer();if(t.dataset.go==='reserve'){const mi=C.menu.find(x=>x.id===state.item);if(mi&&(mi.section||'상시 메뉴')!==C.season){state.item=null;state.size=0;state.amt=0}}go(t.dataset.go);return}
   if(t.dataset.cat){state.cat=t.dataset.cat;keep(renderMenu);return}
-  if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.method='pickup';state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
+  if(t.dataset.book){state.item=t.dataset.book;state.opt='';state.size=0;state.amt=0;state.method='pickup';state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
   if(t.dataset.method){state.method=t.dataset.method;state.error='';keep(renderReserve);return}
-  if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.amt=0;state.method='pickup';state.error='';keep(renderReserve);return}
+  if(t.dataset.item){state.item=t.dataset.item;state.opt='';state.size=0;state.amt=0;state.method='pickup';state.error='';keep(renderReserve);return}
+  if(t.dataset.opt){state.opt=t.dataset.opt;state.error='';keep(renderReserve);return}
   if(t.dataset.size){state.size=+t.dataset.size;state.amt=0;keep(renderReserve);return}
   if(t.dataset.amt){state.amt=+t.dataset.amt;keep(renderReserve);return}
   if(t.dataset.date){state.date=t.dataset.date;state.error='';if(state.time&&isFull(state.date,state.time))state.time=null;keep(renderReserve);return}
