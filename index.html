@@ -206,6 +206,8 @@ h1{font-size:26px;line-height:1.3;margin:0 0 12px;font-weight:600;text-wrap:bala
 .ig{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--fg);border-radius:999px;color:var(--fg);font-weight:600;text-decoration:none;font-size:13px}
 .foot-links{display:flex;gap:8px;flex-wrap:wrap}
 .ig.kakao{background:#fee500;color:#191919;border-color:#fee500}
+s.was{color:var(--muted);font-weight:400;margin-right:5px}
+.eb{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--berry-soft);color:var(--berry);font-size:11px;font-weight:500;line-height:18px;vertical-align:1px}
 .notice{margin:12px 0 0;padding:12px 14px;border-radius:6px;background:var(--moss);color:var(--moss-fg);font-size:13.5px}
 .pick-head{margin:14px 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
 .pick-head:first-child{margin-top:0}
@@ -370,7 +372,7 @@ const DEMO = {
 /* ---------- state ---------- */
 let C = null; // config
 const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, date:null, time:null, qty:1,
-  name:'', phone:'', payer:'', email:'', ribbon:'', note:'', agree1:false, agree2:false, last:null, busy:false, error:''};
+  name:'', phone:'', payer:'', email:'', ribbon:'', note:'', method:'pickup', rname:'', rphone:'', zip:'', addr1:'', addr2:'', agree1:false, agree2:false, last:null, busy:false, error:''};
 
 const photoSrc = u => { u=String(u||'').trim(); const d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return d ? 'https://lh3.googleusercontent.com/d/'+d[1] : /^(https?:)?\/\/|^\//.test(u) ? u : 'images/'+u; };
 const photos = m => String(m.photo||'').split(/\s*[,\n]\s*/).filter(Boolean).map(photoSrc);
@@ -383,11 +385,11 @@ const thumb = m => photos(m).length
   linear-gradient(160deg, ${m.colors[2]}, #1c2420)"><span>PHOTO</span></div>`;
 const num = n => Number(n).toLocaleString('ko-KR');
 const sizeLabel = s => s[2].length>1 ? `${num(Math.min(...s[2]))}~${won(Math.max(...s[2]))}` : won(s[1]);
-const fromPrice = m => { if(m.consult) return '상담 후 예약'; const all=m.sizes.flatMap(s=>s[2]); const lo=Math.min(...all); return all.length>1 ? `${won(lo)}부터` : won(lo); };
+const fromPrice = m => { if(m.consult) return '상담 후 예약'; if(m.early) return `<s class="was">${won(m.early.regular)}</s>${won(m.sizes[0][1])}<span class="eb">얼리버드 ~${+m.early.until.slice(5,7)}/${+m.early.until.slice(8,10)}</span>`; const all=m.sizes.flatMap(s=>s[2]); const lo=Math.min(...all); return all.length>1 ? `${won(lo)}부터` : won(lo); };
 const curAmt = m => { const s=m.sizes[state.size]; return s[2][state.amt] ?? s[1]; };
 const SECTIONS = () => [...new Set(C.menu.map(m=>m.section||'상시 메뉴'))];
 
-const TX = {"menu.lede": "시즌 메뉴와 상시 메뉴입니다. 꽃 수급에 따라 소재는 비슷한 톤의 다른 꽃으로 변경될 수 있습니다.", "reserve.lede": "꽃을 고르시고 픽업 날짜와 시간을 정해 주시기 바랍니다. 디자인은 픽업 {designDays}일 전까지 선택하실 수 있으며, 이후 예약은 당일 좋은 계절꽃으로 준비합니다.", "reserve.design": "픽업 {designDays}일 전까지 지정 가능<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small>", "reserve.payment": "계좌이체 · 예약 후 24시간 안에 입금", "reserve.making": "픽업 당일 아침에 제작합니다", "reserve.seasonal": "픽업 {designDays}일 전이 지나 디자인을 지정할 수 없는 날짜입니다. 선택하신 꽃과 같은 크기·가격으로, 그날 가장 좋은 계절꽃으로 준비해 드립니다.", "reserve.budget": "선택하신 예산에 따라 수입 소재, 프리저브드, 컬러링 등 디자인에 차이가 있습니다.", "guide.head": "꼭 읽어 주시기 바랍니다", "step1.title": "예약 접수", "step1.text": "'예약하기'를 누르시면 예약이 접수되며 상태는 '입금 대기'입니다.", "step2.title": "입금", "step2.text": "24시간 이내에 안내해 드리는 계좌로 입금해 주시기 바랍니다. 입금자명이 다를 경우 꼭 기재해 주시기 바랍니다.", "step3.title": "예약 확정", "step3.text": "입금이 확인되면 예약이 확정됩니다. '예약 조회'에서 상태를 확인하실 수 있습니다.", "step4.title": "픽업", "step4.text": "선택하신 날짜와 시간에 매장에 방문하시어 예약 번호 또는 성함을 말씀해 주시기 바랍니다.", "refund.title": "예약이 확정된 후에는 취소·환불이 어렵습니다", "refund.text": "생화는 픽업 날짜에 맞춰 미리 주문하고 당일 아침에 제작합니다. 따라서 입금이 확인된 후에는 취소 및 환불이 어렵습니다.", "refund.item1": "입금 전에는 언제든 취소하실 수 있습니다.", "refund.item2": "픽업 날짜·시간 변경은 3일 전까지 카카오 채널로 알려 주시기 바랍니다.", "agree1": "위 안내를 모두 읽었고, <b>입금 확인 후 예약이 확정되고, 확정된 뒤에는 취소·환불이 되지 않는 점</b>에 동의합니다.", "agree2": "예약 확인과 픽업 안내를 위해 이름·연락처·이메일을 받습니다. 픽업이 끝나면 정보는 삭제합니다.", "done.title": "예약이 접수되었습니다", "done.hint": "예약 번호를 캡처해 두시면 픽업 시 편리합니다.", "done.payNote": "24시간 이내에 입금해 주시기 바랍니다", "lookup.lede": "예약 시 입력하신 이름과 연락처로 예약 상태를 확인하실 수 있습니다.", "pickup.lede": "예약하신 날짜와 시간에 매장에서 꽃을 받아 가실 수 있습니다.", "pickup.head": "받아 가실 때", "pickup1.title": "예약 번호 또는 성함", "pickup1.text": "매장에서 예약 번호 또는 주문자 성함을 말씀해 주시기 바랍니다.", "pickup2.title": "픽업 시간을 지켜 주시기 바랍니다", "pickup2.text": "생화는 온도에 예민하여 정해진 시간에 맞춰 마지막 손질을 합니다. 30분 이상 늦으시면 카카오 채널로 알려 주시기 바랍니다.", "pickup3.title": "차가운 바람 조심", "pickup3.text": "영하의 날씨에는 꽃잎이 얼 수 있습니다. 차량으로 옮기실 때는 히터 바람이 직접 닿지 않도록 해 주시기 바랍니다.", "care.head": "겨울 꽃 관리", "care1.title": "부케·화병꽃", "care1.text": "줄기 끝을 사선으로 1–2cm 잘라 서늘한 곳의 물에 꽂아 주시기 바랍니다. 물은 이틀마다 갈아 주시기 바랍니다.", "care2.title": "리스", "care2.text": "직사광선과 난방기 옆을 피해 걸어 두면 2–3주 후 자연스럽게 드라이됩니다.", "policy.design": "픽업 {designDays}일 전까지<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small>", "policy.deadline": "예약 후 24시간 안에<br><small>기한이 지나면 예약이 취소될 수 있습니다</small>", "policy.before": "언제든 가능합니다", "policy.after": "취소·환불이 어렵습니다", "policy.change": "픽업 3일 전까지 카카오 채널로 요청<br><small>남은 시간대를 확인 후 변경해 드립니다</small>", "policy.why.title": "환불이 어려운 이유", "policy.why.text": "예약된 꽃은 경매와 도매시장에서 날짜에 맞춰 따로 들여옵니다. 들여온 생화는 다른 손님께 다시 사용하기 어려워, 입금 후에는 환불 대신 날짜 변경으로 도와드리고 있습니다.", "policy.sub.head": "꽃 소재 변경", "policy.sub.text": "겨울에는 꽃 수급이 자주 바뀝니다. 예약하신 꽃이 입고되지 않으면 같은 색감과 분위기의 다른 꽃으로 대체하여 제작합니다. 가격은 동일합니다.", "footer": "문의는 카카오 채널로 부탁드립니다", "sec:ALL SEASONS": "세이레의 플라워 상품 라인업입니다.\n특별히 원하는 디자인이나 꽃이 있는 경우, 최소 3일 전 예약 부탁드립니다."};
+const TX = {"menu.lede": "시즌 메뉴와 상시 메뉴입니다. 꽃 수급에 따라 소재는 비슷한 톤의 다른 꽃으로 변경될 수 있습니다.", "reserve.lede": "꽃을 고르시고 픽업 날짜와 시간을 정해 주시기 바랍니다. 디자인은 픽업 {designDays}일 전까지 선택하실 수 있으며, 이후 예약은 당일 좋은 계절꽃으로 준비합니다.", "reserve.design": "픽업 {designDays}일 전까지 지정 가능<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small>", "reserve.payment": "계좌이체 · 예약 후 24시간 안에 입금", "reserve.making": "픽업 당일 아침에 제작합니다", "reserve.seasonal": "픽업 {designDays}일 전이 지나 디자인을 지정할 수 없는 날짜입니다. 선택하신 꽃과 같은 크기·가격으로, 그날 가장 좋은 계절꽃으로 준비해 드립니다.", "reserve.budget": "선택하신 예산에 따라 수입 소재, 프리저브드, 컬러링 등 디자인에 차이가 있습니다.", "guide.head": "꼭 읽어 주시기 바랍니다", "step1.title": "예약 접수", "step1.text": "'예약하기'를 누르시면 예약이 접수되며 상태는 '입금 대기'입니다.", "step2.title": "입금", "step2.text": "24시간 이내에 안내해 드리는 계좌로 입금해 주시기 바랍니다. 입금자명이 다를 경우 꼭 기재해 주시기 바랍니다.", "step3.title": "예약 확정", "step3.text": "입금이 확인되면 예약이 확정됩니다. '예약 조회'에서 상태를 확인하실 수 있습니다.", "step4.title": "픽업", "step4.text": "선택하신 날짜와 시간에 매장에 방문하시어 예약 번호 또는 성함을 말씀해 주시기 바랍니다.", "refund.title": "예약이 확정된 후에는 취소·환불이 어렵습니다", "refund.text": "생화는 픽업 날짜에 맞춰 미리 주문하고 당일 아침에 제작합니다. 따라서 입금이 확인된 후에는 취소 및 환불이 어렵습니다.", "refund.item1": "입금 전에는 언제든 취소하실 수 있습니다.", "refund.item2": "픽업 날짜·시간 변경은 3일 전까지 카카오 채널로 알려 주시기 바랍니다.", "agree1": "위 안내를 모두 읽었고, <b>입금 확인 후 예약이 확정되고, 확정된 뒤에는 취소·환불이 되지 않는 점</b>에 동의합니다.", "agree2": "예약 확인과 픽업 안내를 위해 이름·연락처·이메일을 받습니다. 픽업이 끝나면 정보는 삭제합니다.", "done.title": "예약이 접수되었습니다", "done.hint": "예약 번호를 캡처해 두시면 픽업 시 편리합니다.", "done.payNote": "24시간 이내에 입금해 주시기 바랍니다", "lookup.lede": "예약 시 입력하신 이름과 연락처로 예약 상태를 확인하실 수 있습니다.", "pickup.lede": "예약하신 날짜와 시간에 매장에서 꽃을 받아 가실 수 있습니다.", "pickup.head": "받아 가실 때", "pickup1.title": "예약 번호 또는 성함", "pickup1.text": "매장에서 예약 번호 또는 주문자 성함을 말씀해 주시기 바랍니다.", "pickup2.title": "픽업 시간을 지켜 주시기 바랍니다", "pickup2.text": "생화는 온도에 예민하여 정해진 시간에 맞춰 마지막 손질을 합니다. 30분 이상 늦으시면 카카오 채널로 알려 주시기 바랍니다.", "pickup3.title": "차가운 바람 조심", "pickup3.text": "영하의 날씨에는 꽃잎이 얼 수 있습니다. 차량으로 옮기실 때는 히터 바람이 직접 닿지 않도록 해 주시기 바랍니다.", "care.head": "겨울 꽃 관리", "care1.title": "부케·화병꽃", "care1.text": "줄기 끝을 사선으로 1–2cm 잘라 서늘한 곳의 물에 꽂아 주시기 바랍니다. 물은 이틀마다 갈아 주시기 바랍니다.", "care2.title": "리스", "care2.text": "직사광선과 난방기 옆을 피해 걸어 두면 2–3주 후 자연스럽게 드라이됩니다.", "policy.design": "픽업 {designDays}일 전까지<br><small>그 이후 예약은 같은 가격으로 당일 계절꽃 구성</small>", "policy.deadline": "예약 후 24시간 안에<br><small>기한이 지나면 예약이 취소될 수 있습니다</small>", "policy.before": "언제든 가능합니다", "policy.after": "취소·환불이 어렵습니다", "policy.change": "픽업 3일 전까지 카카오 채널로 요청<br><small>남은 시간대를 확인 후 변경해 드립니다</small>", "policy.why.title": "환불이 어려운 이유", "policy.why.text": "예약된 꽃은 경매와 도매시장에서 날짜에 맞춰 따로 들여옵니다. 들여온 생화는 다른 손님께 다시 사용하기 어려워, 입금 후에는 환불 대신 날짜 변경으로 도와드리고 있습니다.", "policy.sub.head": "꽃 소재 변경", "policy.sub.text": "겨울에는 꽃 수급이 자주 바뀝니다. 예약하신 꽃이 입고되지 않으면 같은 색감과 분위기의 다른 꽃으로 대체하여 제작합니다. 가격은 동일합니다.", "footer": "문의는 카카오 채널로 부탁드립니다", "ship.notice": "선택하신 날짜는 도착 희망일입니다. 희망일 전날 발송하며, 택배사 사정에 따라 도착이 늦어질 수 있어 정확한 도착일은 보장해 드리기 어렵습니다.", "sec:ALL SEASONS": "세이레의 플라워 상품 라인업입니다.\n특별히 원하는 디자인이나 꽃이 있는 경우, 최소 3일 전 예약 부탁드립니다."};
 const T = k => { const o = C && C.texts && C.texts[k]; const s = (o != null && String(o).trim() !== '') ? String(o) : (TX[k] || ''); return s.replace(/\{(\w+)\}/g, (_, v) => (C && C[v] != null ? C[v] : '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
 const head = (kicker, eyebrow, title, lede) => `
   <div class="page-head"><span class="kicker">${kicker}</span><span class="today">${fmtDay(today)}</span></div>
@@ -400,8 +402,9 @@ const foot = () => `<div class="foot"><span>${T('footer')}</span><div class="foo
 /* ---------- schedule helpers ---------- */
 function bookableDays(){
   const mi=C.menu.find(x=>x.id===state.item); const all=!!mi&&(mi.section||'상시 메뉴')!==C.season; /* ALL SEASONS: 달력 기준 leadDaysAll일, 시즌: 일요일 빼고 leadDays일 */
-  const lead=(mi&&mi.lead!=null)?mi.lead:(all?(C.leadDaysAll??1):C.leadDays);
-  const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(all||s.getDay()!==0) n++;}
+  const ship=isShip(); /* 택배: 달력 기준 shipLead일 뒤부터, 일요일 도착 불가 */
+  const lead=ship?(C.shipLead??3):((mi&&mi.lead!=null)?mi.lead:(all?(C.leadDaysAll??1):C.leadDays));
+  const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(ship||all||s.getDay()!==0) n++;}
   const end=new Date(today); end.setDate(end.getDate()+lead+C.rangeDays);
   for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
   return out;
@@ -447,10 +450,12 @@ function renderMenu(){
     </ol>`}).join('')}` + foot();
 }
 
+function isShip(){ const m=C&&C.menu.find(x=>x.id===state.item); return !!m&&!!m.ship&&state.method==='ship'; }
+const shipFee = () => isShip() ? (C.shipFee??5000) : 0;
 function renderReserve(){
   if(state.last) return renderDone();
   const m=C.menu.find(x=>x.id===state.item);
-  const ds=bookableDays(); const lead=ds[0].getDay(); if(state.date&&!ds.some(d=>ymd(d)===state.date)) state.date=null;
+  const ds=bookableDays(); const lead=ds[0].getDay(); if(state.date&&(!ds.some(d=>ymd(d)===state.date)||(isShip()&&parseYmd(state.date).getDay()===0))) state.date=null;
   main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'WINTER SEASON',
     T('reserve.lede')) + `
     <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
@@ -467,20 +472,29 @@ function renderReserve(){
       </div>`}).join('')}
       ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
       ${m&&m.sizes[state.size][2].length>1?`<p class="pick-head">예산</p><div class="sizes" role="radiogroup" aria-label="예산">${m.sizes[state.size][2].map((v,i)=>`<button class="fchip" role="radio" aria-pressed="${state.amt===i}" aria-checked="${state.amt===i}" data-amt="${i}">${won(v)}</button>`).join('')}</div><p class="hint">${T('reserve.budget')}</p>`:''}
+      ${m&&m.ship?`<p class="pick-head">수령 방법</p><div class="sizes" role="radiogroup" aria-label="수령 방법"><button class="fchip" role="radio" aria-pressed="${!isShip()}" aria-checked="${!isShip()}" data-method="pickup">매장 픽업</button><button class="fchip" role="radio" aria-pressed="${isShip()}" aria-checked="${isShip()}" data-method="ship">택배 · +${won(C.shipFee??5000)}</button></div>`:''}
     </div>
 
-    <div class="sect"><span class="t">픽업 날짜</span><small>${C.closedDow.length?C.closedDow.map(d=>DOW[d]).join('·')+'요일 휴무':''}</small></div>
+    <div class="sect"><span class="t">${isShip()?'도착 희망일':'픽업 날짜'}</span><small>${isShip()?'일요일 제외':(C.closedDow.length?C.closedDow.map(d=>DOW[d]).join('·')+'요일 휴무':'')}</small></div>
     <div class="box"><div class="dates">${DOW.map(d=>`<span class="dow">${d}</span>`).join('')}
       ${Array.from({length:lead},()=>'<span class="day blank"></span>').join('')}
-      ${ds.map((d,i)=>{const k=ymd(d);const off=isClosed(d)||dayFull(d);
+      ${ds.map((d,i)=>{const k=ymd(d);const off=isShip()?d.getDay()===0:(isClosed(d)||dayFull(d));
         return `<button class="day" role="radio" aria-checked="${state.date===k}" data-date="${k}" ${off?'disabled':''} aria-label="${fmtDay(d)}${off?' 예약 불가':''}">${d.getDate()}<small>${i===0||d.getDate()===1?(d.getMonth()+1)+'월':''}</small></button>`}).join('')}
-    </div>${seasonal(state.date)?`<p class="notice">${T('reserve.seasonal')}</p>`:''}</div>
+    </div>${isShip()?`<p class="notice">${T('ship.notice')}</p>`:''}${seasonal(state.date)?`<p class="notice">${T('reserve.seasonal')}</p>`:''}</div>
 
-    <div class="sect"><span class="t">방문 시간</span><small>${C.step}분 단위</small></div>
-    <div class="box">${state.date?(()=>{const sl=slots();const anyFull=sl.some(t=>isFull(state.date,t));
+    <div class="sect" ${isShip()?'hidden':''}><span class="t">방문 시간</span><small>${C.step}분 단위</small></div>
+    <div class="box" ${isShip()?'hidden':''}>${state.date?(()=>{const sl=slots();const anyFull=sl.some(t=>isFull(state.date,t));
       return `<div class="times" role="radiogroup" aria-label="방문 시간">${sl.map(t=>`<button class="time" role="radio" aria-checked="${state.time===t}" data-time="${t}" ${isFull(state.date,t)?'disabled':''}>${t}</button>`).join('')}</div>${anyFull?'<p class="hint">줄 그어진 시간은 예약할 수 없습니다.</p>':''}${C.offHours?`<p class="hint">${esc(C.offHours)}</p>`:''}`})():'<p class="hint" style="margin:0">픽업 날짜를 먼저 선택해 주시기 바랍니다.</p>'}</div>
 
-    <div class="sect"><span class="t">주문 정보</span></div>
+    ${isShip()?`<div class="sect"><span class="t">배송 정보</span><small>택배비 ${won(C.shipFee??5000)}</small></div>
+    <div class="box"><div class="fields">
+      <div class="f"><label for="f-rname">받는 분 <span class="req">필수</span></label><input id="f-rname" data-k="rname" value="${esc(state.rname)}" placeholder="홍길동" autocomplete="shipping name"></div>
+      <div class="f"><label for="f-rphone">받는 분 연락처 <span class="req">필수</span></label><input id="f-rphone" data-k="rphone" value="${esc(state.rphone)}" placeholder="010-0000-0000" inputmode="tel" autocomplete="shipping tel"></div>
+      <div class="f"><label for="f-zip">우편번호 <span class="req">필수</span></label><input id="f-zip" data-k="zip" value="${esc(state.zip)}" placeholder="04190" inputmode="numeric" autocomplete="shipping postal-code"></div>
+      <div class="f full"><label for="f-addr1">주소 <span class="req">필수</span></label><input id="f-addr1" data-k="addr1" value="${esc(state.addr1)}" placeholder="도로명 주소" autocomplete="shipping address-line1"></div>
+      <div class="f full"><label for="f-addr2">상세 주소</label><input id="f-addr2" data-k="addr2" value="${esc(state.addr2)}" placeholder="동·호수 등" autocomplete="shipping address-line2"></div>
+    </div></div>
+`:''}    <div class="sect"><span class="t">주문 정보</span></div>
     <div class="box">
       <div class="f" style="margin-bottom:14px"><label>수량</label>
         <div class="stepper"><button type="button" data-qty="-1" aria-label="수량 줄이기">−</button><output id="qty">${state.qty}</output><button type="button" data-qty="1" aria-label="수량 늘리기">+</button></div></div>
@@ -514,14 +528,15 @@ function renderReserve(){
   updateSubmit();
 }
 function summaryHTML(){
-  const m=C.menu.find(x=>x.id===state.item); const price=m?curAmt(m)*state.qty:0;
+  const m=C.menu.find(x=>x.id===state.item); const fee=shipFee(); const price=m?curAmt(m)*state.qty+fee:0;
   const sz=m?m.sizes[state.size]:null;
   return `<div class="srow"><span>꽃</span><span>${m?`${esc(m.name)}${sz[0]!=='단일'?' · '+esc(sz[0]):''}${sz[2].length>1?' ('+won(curAmt(m))+')':''} × ${state.qty}`:'—'}</span></div>
-    <div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>${seasonal(state.date)?'<div class="srow"><span>디자인</span><span>당일 계절꽃으로 준비</span></div>':''}
+    ${isShip()?`<div class="srow"><span>택배 도착 희망일</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'}</span></div><div class="srow"><span>택배비</span><span>${won(fee)}</span></div>`:`<div class="srow"><span>픽업</span><span>${state.date?fmtDay(parseYmd(state.date)):'—'} ${state.time||''}</span></div>`}${seasonal(state.date)?'<div class="srow"><span>디자인</span><span>당일 계절꽃으로 준비</span></div>':''}
     <div class="total"><span>합계</span><b>${won(price)}</b></div>`;
 }
 function missing(){
-  const r=[]; if(!state.item)r.push('꽃'); if(!state.date)r.push('픽업 날짜'); if(!state.time)r.push('방문 시간');
+  const r=[]; if(!state.item)r.push('꽃'); if(!state.date)r.push(isShip()?'도착 희망일':'픽업 날짜'); if(!isShip()&&!state.time)r.push('방문 시간');
+  if(isShip()){ if(!state.rname.trim())r.push('받는 분'); if(state.rphone.replace(/\D/g,'').length<9)r.push('받는 분 연락처'); if(state.zip.replace(/\D/g,'').length<5)r.push('우편번호'); if(!state.addr1.trim())r.push('주소'); }
   if(!state.name.trim())r.push('이름'); if(state.phone.replace(/\D/g,'').length<9)r.push('연락처');
   if(!/^\S+@\S+\.\S+$/.test(state.email.trim()))r.push('이메일'); if(!state.agree1||!state.agree2)r.push('동의');
   return r;
@@ -537,8 +552,8 @@ async function submit(){
   if(missing().length||state.busy)return;
   state.busy=true; state.error=''; updateSubmit();
   try{
-    const r=await call('createReservation',{item:state.item,size:state.size,amount:curAmt(C.menu.find(x=>x.id===state.item)),qty:state.qty,date:state.date,time:state.time,
-      name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim()});
+    const r=await call('createReservation',{item:state.item,size:state.size,amount:curAmt(C.menu.find(x=>x.id===state.item)),qty:state.qty,date:state.date,time:isShip()?'':state.time,
+      name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim(),method:isShip()?'ship':'pickup',rname:state.rname.trim(),rphone:state.rphone.trim(),zip:state.zip.trim(),addr1:state.addr1.trim(),addr2:state.addr2.trim()});
     state.last=r; state.busy=false;
     C=await call('getConfig'); renderDone(); scrollToBar();
   }catch(err){
@@ -555,8 +570,8 @@ function renderDone(){
       <p class="hint" style="margin:0">${T('done.hint')}</p></div>
     <table class="spec" style="margin-top:16px">
       <tr><th>꽃</th><td>${esc(r.itemName)}${r.sizeName&&r.sizeName!=='단일'?' · '+esc(r.sizeName):''} × ${r.qty}</td></tr>
-      <tr><th>픽업</th><td>${fmtDay(parseYmd(r.date))} ${esc(r.time)}</td></tr>${r.design==='계절꽃'?'<tr><th>디자인</th><td>당일 계절꽃으로 준비</td></tr>':''}
-      <tr><th>입금 금액</th><td><b>${won(r.total)}</b></td></tr>
+      ${r.method==='ship'?`<tr><th>택배</th><td>${fmtDay(parseYmd(r.date))} 도착 희망<br><small>${esc(r.address||'')}</small></td></tr>`:`<tr><th>픽업</th><td>${fmtDay(parseYmd(r.date))} ${esc(r.time)}</td></tr>`}${r.design==='계절꽃'?'<tr><th>디자인</th><td>당일 계절꽃으로 준비</td></tr>':''}
+      <tr><th>입금 금액</th><td><b>${won(r.total)}</b>${r.fee?`<br><small>택배비 ${won(r.fee)} 포함</small>`:''}</td></tr>
       <tr><th>입금 계좌</th><td>${esc(C.account)}<br><small>${T('done.payNote')}</small></td></tr>
     </table>
     <div class="row-btns"><button class="btn-line" data-go="lookup">예약 조회로 가기</button><button class="btn-line" id="again">새 예약하기</button></div>` + foot();
@@ -580,7 +595,7 @@ async function doLookup(){
     out.innerHTML=hit.length?hit.map(r=>`
       <div class="res-card"><div class="top"><span class="code">${esc(r.code)}</span><span class="status ${r.status==='예약 확정'||r.status==='픽업 완료'?'ok':''}">${esc(r.status)}</span></div>
       <b>${esc(r.itemName)}${r.sizeName&&r.sizeName!=='단일'?' · '+esc(r.sizeName):''} × ${r.qty}</b>
-      <span class="hint" style="margin:0">${fmtDay(parseYmd(r.date))} ${esc(r.time)} 픽업 · ${won(r.total)}</span></div>`).join('')
+      <span class="hint" style="margin:0">${fmtDay(parseYmd(r.date))} ${r.method==='ship'?'택배 도착 희망':esc(r.time)+' 픽업'} · ${won(r.total)}</span></div>`).join('')
       :'<p class="hint">일치하는 예약이 없습니다. 이름과 연락처를 예약 시와 동일하게 입력하셨는지 확인해 주시기 바랍니다.</p>';
   }catch(e){out.innerHTML=`<p class="hint">조회하지 못했습니다. 잠시 후 다시 시도해 주시기 바랍니다. (${esc(e)})</p>`}
 }
@@ -655,8 +670,9 @@ document.addEventListener('click',e=>{
   if(t.id==='galClose'||t.id==='galScrim'){closeGal();return}
   if(t.dataset.go){closeDrawer();if(t.dataset.go==='reserve'){const mi=C.menu.find(x=>x.id===state.item);if(mi&&(mi.section||'상시 메뉴')!==C.season){state.item=null;state.size=0;state.amt=0}}go(t.dataset.go);return}
   if(t.dataset.cat){state.cat=t.dataset.cat;keep(renderMenu);return}
-  if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
-  if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.amt=0;state.error='';keep(renderReserve);return}
+  if(t.dataset.book){state.item=t.dataset.book;state.size=0;state.amt=0;state.method='pickup';state.last=null;renderPage('reserve');setTimeout(()=>$('#s-item').scrollIntoView({behavior:'smooth'}),30);return}
+  if(t.dataset.method){state.method=t.dataset.method;state.error='';keep(renderReserve);return}
+  if(t.dataset.item){state.item=t.dataset.item;state.size=0;state.amt=0;state.method='pickup';state.error='';keep(renderReserve);return}
   if(t.dataset.size){state.size=+t.dataset.size;state.amt=0;keep(renderReserve);return}
   if(t.dataset.amt){state.amt=+t.dataset.amt;keep(renderReserve);return}
   if(t.dataset.date){state.date=t.dataset.date;state.error='';if(state.time&&isFull(state.date,state.time))state.time=null;keep(renderReserve);return}
