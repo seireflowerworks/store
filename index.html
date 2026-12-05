@@ -428,14 +428,17 @@ function bookableDays(){
   return out;
 }
 const isClosed = d => C.closedDow.includes(d.getDay()) || C.closedDates.includes(ymd(d));
-function slots(){
-  const [oh,om]=C.open.split(':').map(Number),[ch,cm]=C.close.split(':').map(Number);
+const isWkHol = d => d.getDay()===0||d.getDay()===6||(C.holidays||[]).includes(ymd(d));
+const hoursOf = d => (d&&C.wkOpen&&isWkHol(d))?[C.wkOpen,C.wkClose]:[C.open,C.close];
+const hoursText = sep => C.wkOpen?`평일 ${C.open} – ${C.close}${sep}주말·공휴일 ${C.wkOpen} – ${C.wkClose}`:`${C.open} – ${C.close}`;
+function slots(d){
+  const [o,cl]=hoursOf(d);const [oh,om]=o.split(':').map(Number),[ch,cm]=cl.split(':').map(Number);
   const out=[]; for(let t=oh*60+om;t<=ch*60+cm;t+=C.step) out.push(`${pad(Math.floor(t/60))}:${pad(t%60)}`); return out;
 }
 const toMin = t => {const [h,m]=t.split(':').map(Number);return h*60+m};
 const isPast = (date,time) => { if(date!==ymd(new Date())) return false; const n=new Date(); return toMin(time) < n.getHours()*60+n.getMinutes()+(C.sameDayHours||0)*60; };
 const isFull = (date,time) => ((C.taken[date]||{})[time]||0) >= C.slotCapacity || isPast(date,time);
-const dayFull = d => slots().every(t=>isFull(ymd(d),t));
+const dayFull = d => slots(d).every(t=>isFull(ymd(d),t));
 const daysUntil = s => Math.round((parseYmd(s)-today)/864e5);
 const seasonal = s => !!s && daysUntil(s) < (C.designDays||0);
 const nl = s => esc(s).replace(/\n/g,'<br>');
@@ -476,7 +479,7 @@ function renderReserve(){
   const ds=bookableDays(); const lead=ds[0].getDay(); if(state.date&&(!ds.some(d=>ymd(d)===state.date)||(isShip()&&parseYmd(state.date).getDay()===0))) state.date=null;
   main.innerHTML = head('Pre-order',`${esc(C.season)} · 시즌 예약`,'WINTER SEASON',
     T('reserve.lede')) + `
-    <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${C.open} – ${C.close}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
+    <table class="spec"><tr><th>픽업</th><td>매장 방문 · ${hoursText('<br>')}${C.closedDow.length?` <small>(${C.closedDow.map(d=>DOW[d]).join('·')}요일 휴무)</small>`:''}${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>디자인</th><td>${T('reserve.design')}</td></tr>
       <tr><th>결제</th><td>${T('reserve.payment')}</td></tr></table>
 
@@ -501,7 +504,7 @@ function renderReserve(){
     </div>${isShip()?`<p class="notice">${T('ship.notice')}</p>`:''}${seasonal(state.date)?`<p class="notice">${T('reserve.seasonal')}</p>`:''}</div>
 
     <div class="sect" ${isShip()?'hidden':''}><span class="t">방문 시간</span><small>${C.step}분 단위</small></div>
-    <div class="box" ${isShip()?'hidden':''}>${state.date?(()=>{const sl=slots();const anyFull=sl.some(t=>isFull(state.date,t));
+    <div class="box" ${isShip()?'hidden':''}>${state.date?(()=>{const sl=slots(parseYmd(state.date));const anyFull=sl.some(t=>isFull(state.date,t));
       return `<div class="times" role="radiogroup" aria-label="방문 시간">${sl.map(t=>`<button class="time" role="radio" aria-checked="${state.time===t}" data-time="${t}" ${isFull(state.date,t)?'disabled':''}>${t}</button>`).join('')}</div>${anyFull?'<p class="hint">줄 그어진 시간은 예약할 수 없습니다.</p>':''}${C.offHours?`<p class="hint">${esc(C.offHours)}</p>`:''}`})():'<p class="hint" style="margin:0">픽업 날짜를 먼저 선택해 주시기 바랍니다.</p>'}</div>
 
     ${isShip()?`<div class="sect"><span class="t">배송 정보</span><small>택배비 ${won(C.shipFee??5000)}</small></div>
@@ -622,7 +625,7 @@ function renderPickup(){
   main.innerHTML = head('Pickup','매장 픽업','픽업 안내',T('pickup.lede')) + `
     <table class="spec">
       <tr><th>매장</th><td>세이레<br><small>${nl(C.address)}</small></td></tr>
-      <tr><th>픽업 시간</th><td>${C.open} – ${C.close} · ${C.step}분 단위 예약${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
+      <tr><th>픽업 시간</th><td>${hoursText('<br>')}<br><small>${C.step}분 단위 예약</small>${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>휴무</th><td>${C.closedDow.length?'매주 '+C.closedDow.map(d=>DOW[d]+'요일').join(', '):'정기 휴무 없음'}${C.closedDates.length?`<br><small>쉬는 날: ${C.closedDates.map(s=>fmtDay(parseYmd(s))).join(', ')}</small>`:''}</td></tr>
       <tr><th>주차</th><td>${esc(C.parking)}</td></tr>
     </table>
