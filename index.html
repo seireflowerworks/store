@@ -226,6 +226,10 @@ s.was{color:var(--muted);font-weight:400;margin-right:5px}
 .pick-head{margin:14px 0 8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
 .pick-head:first-child{margin-top:0}
 a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--fg)}
+.map{margin-top:16px;border:1px solid var(--line);border-radius:6px;overflow:hidden;aspect-ratio:4/3;background:var(--card)}
+.map iframe{display:block;width:100%;height:100%;border:0}
+.map-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.map-links .mini{margin-left:0}
 .copy{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);text-align:center;margin:28px 0 8px}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 
@@ -635,11 +639,13 @@ async function doLookup(){
 function renderPickup(){
   main.innerHTML = head('Pickup','매장 픽업','픽업 안내',T('pickup.lede')) + `
     <table class="spec">
-      <tr><th>매장</th><td>세이레<br><small>${nl(C.address)}</small></td></tr>
+      <tr><th>주소</th><td>세이레<br><small>${nl(C.address)}</small></td></tr>
       <tr><th>픽업 시간</th><td>${hoursText('<br>')}<br><small>${C.step}분 단위 예약</small>${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
       <tr><th>휴무</th><td>${C.closedDow.length?'매주 '+C.closedDow.map(d=>DOW[d]+'요일').join(', '):'정기 휴무 없음'}${C.closedDates.length?`<br><small>쉬는 날: ${C.closedDates.map(s=>fmtDay(parseYmd(s))).join(', ')}</small>`:''}</td></tr>
       <tr><th>주차</th><td>${esc(C.parking)}</td></tr>
     </table>
+    ${(()=>{const q=encodeURIComponent(String(C.address||'').split('\n')[0].replace(/\s*\([^)]*\)|\s*\d+층/g,'').trim()); return q?`<div class="map"><iframe src="https://maps.google.com/maps?q=${q}&z=16&hl=ko&output=embed" title="세이레 위치 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    <div class="map-links"><a class="mini" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a class="mini" href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a></div>`:''})()}
     <div class="sect"><span class="t">${T('pickup.head')}</span></div>
     <div class="box"><ol class="steps">
       <li><span class="n">1</span><div><b>${T('pickup1.title')}</b><p>${T('pickup1.text')}</p></div></li>
