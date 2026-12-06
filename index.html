@@ -233,6 +233,13 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--f
 .copy{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);text-align:center;margin:28px 0 8px}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 
+
+.car{background:#e6e8e3}
+.car-track{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.car-track::-webkit-scrollbar{display:none}
+.car-item{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;border:0;padding:0;margin:0;background:#e6e8e3;cursor:zoom-in}
+.car-item img{display:block;width:100%;height:100%;object-fit:cover}
+.car .pcount{pointer-events:none}
 button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background:#e6e8e3}
 .thumb .pcount{left:auto;right:5px;bottom:5px;padding:2px 5px;border-radius:3px;background:rgba(20,24,22,.55);color:#fff}
 #gal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -252,7 +259,7 @@ button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background
   .mitem{grid-template-columns:1fr;gap:14px;padding:22px 0}
   .mno{display:none}
   .thumb{width:100%;aspect-ratio:4/5;border-radius:6px}
-  div.thumb{display:none}
+  div.thumb:not(.car){display:none}
   .thumb .pcount{font-size:11px;padding:3px 7px;right:8px;bottom:8px}
   .spec th{width:30%}
 }
@@ -407,8 +414,10 @@ const state = {route:'reserve', cat:'전체', item:null, size:0, amt:0, opt:'', 
 
 const photoSrc = u => { u=String(u||'').trim(); const d=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/); return d ? 'https://lh3.googleusercontent.com/d/'+d[1] : /^(https?:)?\/\/|^\//.test(u) ? u : 'images/'+u; };
 const photos = m => String(m.photo||'').split(/\s*[,\n]\s*/).filter(Boolean).map(photoSrc);
-const thumb = m => photos(m).length
-  ? `<button type="button" class="thumb" data-gal="${esc(m.id)}" aria-label="${esc(m.name)} 사진 크게 보기"><img src="${esc(photos(m)[0])}" alt="${esc(m.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover">${photos(m).length>1?`<span class="pcount">1/${photos(m).length}</span>`:''}</button>`
+const thumb = m => photos(m).length>1
+  ? `<div class="thumb car"><div class="car-track">${photos(m).map((p,i)=>`<button type="button" class="car-item" data-gal="${esc(m.id)}" data-gi="${i}" aria-label="${esc(m.name)} 사진 ${i+1} 크게 보기"><img src="${esc(p)}" alt="${esc(m.name)} ${i+1}" loading="lazy"></button>`).join('')}</div><span class="pcount">1/${photos(m).length}</span></div>`
+  : photos(m).length
+  ? `<button type="button" class="thumb" data-gal="${esc(m.id)}" aria-label="${esc(m.name)} 사진 크게 보기"><img src="${esc(photos(m)[0])}" alt="${esc(m.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`
   : `<div class="thumb" style="background:
   radial-gradient(40% 32% at 35% 38%, ${m.colors[0]}, transparent 70%),
   radial-gradient(34% 30% at 66% 52%, ${m.colors[1]}, transparent 72%),
@@ -690,12 +699,13 @@ function go(r){
   scrollToBar();
 }
 let gal=null;
-function openGal(id){const m=C.menu.find(x=>x.id===id); if(!m)return; const ps=photos(m); if(!ps.length)return; closeGal(); gal={i:0,n:ps.length};
+function openGal(id,start){const m=C.menu.find(x=>x.id===id); if(!m)return; const ps=photos(m); if(!ps.length)return; closeGal(); start=Math.max(0,Math.min(ps.length-1,+start||0)); gal={i:start,n:ps.length};
   const el=document.createElement('div'); el.id='gal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label',m.name+' 사진');
   el.innerHTML=`<button id="galScrim" class="gal-scrim" aria-label="닫기"></button><div class="gal-box"><div class="gal-track" id="galTrack">${ps.map((p,i)=>`<figure><img src="${esc(p)}" alt="${esc(m.name)} ${i+1}"></figure>`).join('')}</div>
   <div class="gal-bar"><span><b>${esc(m.name)}</b><em id="galNo">1 / ${ps.length}</em></span>${ps.length>1?`<button class="gal-nav" data-gnav="-1" aria-label="이전 사진">←</button><button class="gal-nav" data-gnav="1" aria-label="다음 사진">→</button>`:''}<button id="galClose" class="gal-nav" aria-label="닫기">✕</button></div></div>`;
   document.body.appendChild(el); document.body.style.overflow='hidden';
   const tr=$('#galTrack'); tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth); if(gal&&i!==gal.i){gal.i=i;$('#galNo').textContent=`${i+1} / ${gal.n}`}},{passive:true});
+  if(start){tr.scrollLeft=start*tr.clientWidth;$('#galNo').textContent=`${start+1} / ${ps.length}`}
   $('#galClose').focus();}
 function galMove(d){if(!gal)return; const tr=$('#galTrack'); tr.scrollTo({left:((gal.i+d+gal.n)%gal.n)*tr.clientWidth,behavior:'smooth'});}
 let pcLoading=null;
@@ -723,7 +733,7 @@ document.addEventListener('click',e=>{
   if(!C){ if(t.dataset.go&&PAGES[t.dataset.go]){document.documentElement.classList.remove('intro');try{history.replaceState(null,'','#'+t.dataset.go)}catch(e){}} return }
   if(t.id==='addrSearch'){openPostcode();return}
   if(t.id==='pcClose'){closePostcode();return}
-  if(t.dataset.gal){openGal(t.dataset.gal);return}
+  if(t.dataset.gal){openGal(t.dataset.gal,t.dataset.gi);return}
   if(t.dataset.gnav){galMove(+t.dataset.gnav);return}
   if(t.id==='galClose'||t.id==='galScrim'){closeGal();return}
   if(t.dataset.go){closeDrawer();if(t.dataset.go==='reserve'){const mi=C.menu.find(x=>x.id===state.item);if(mi&&(mi.section||'상시 메뉴')!==C.season){state.item=null;state.size=0;state.amt=0}}go(t.dataset.go);return}
@@ -749,6 +759,7 @@ document.addEventListener('input',e=>{
   const k=e.target.dataset.k; if(k){state[k]=e.target.value;state.error='';if(k==='ribbon')$('#ribbonCount').textContent=`${state.ribbon.length}/30`;updateSubmit()}
 });
 document.addEventListener('change',e=>{const a=e.target.dataset.a; if(a){state[a]=e.target.checked;updateSubmit()}});
+document.addEventListener('scroll',e=>{const t=e.target; if(t&&t.classList&&t.classList.contains('car-track')){const i=Math.round(t.scrollLeft/t.clientWidth); const pc=t.parentNode.querySelector('.pcount'); if(pc)pc.textContent=`${i+1}/${t.children.length}`}},{capture:true,passive:true});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(C&&PAGES[h]&&h!==state.route) go(h)});
 
 /* ---------- boot ---------- */
