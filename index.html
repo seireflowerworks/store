@@ -231,6 +231,17 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none;color:var(--f
 .map iframe{display:block;width:100%;height:100%;border:0}
 .map-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .map-links .mini{margin-left:0}
+#payPop{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px}
+.pp-scrim{position:absolute;inset:0;background:rgba(14,17,15,.6)}
+.pp-box{position:relative;width:min(400px,100%);background:var(--card);color:var(--fg);border-radius:10px;padding:26px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.pp-eyebrow{margin:0;font-size:12.5px;color:var(--muted)}
+.pp-box h2{margin:6px 0 18px;font-size:19px;line-height:1.4}
+.pp-row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.pp-row b{font-size:20px;font-variant-numeric:tabular-nums}
+.pp-acct{padding:14px;border-radius:8px;background:var(--moss);color:var(--moss-fg);font-size:13px}
+.pp-acct p{margin:4px 0 10px;font-size:16px;font-weight:600;color:var(--fg)}
+.pp-copy{width:100%;height:42px;border-radius:999px;border:1px solid var(--fg);background:var(--card);color:var(--fg);font-size:14px;cursor:pointer}
+.pp-note{margin:14px 0 16px;font-size:13px;color:var(--muted);line-height:1.6}
 .copy{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--muted);text-align:center;margin:28px 0 8px}
 .proto{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-top:18px}
 .hero-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);left:0;right:0;z-index:2;max-width:720px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));pointer-events:none}
@@ -631,6 +642,13 @@ function renderDone(){
       <tr><th>입금 계좌</th><td>${esc(C.account)} <button class="mini" id="copyAcct" type="button">계좌 복사</button><br><small>${T('done.payNote')}</small></td></tr>
     </table>
     <div class="row-btns"><button class="btn-line" data-go="lookup">예약 조회로 가기</button><button class="btn-line" id="again">새 예약하기</button></div>` + foot();
+  if(C.account&&!r._popped){ r._popped=true; const el=document.createElement('div'); el.id='payPop'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','payPopT');
+    el.innerHTML=`<div class="pp-scrim"></div><div class="pp-box"><p class="pp-eyebrow">예약이 접수되었습니다</p><h2 id="payPopT">입금해 주시면 예약이 확정됩니다</h2>
+      <div class="pp-row"><span>입금 금액</span><b>${won(r.total)}</b></div>
+      <div class="pp-acct"><span>입금 계좌</span><p>${esc(C.account)}</p><button class="pp-copy" id="copyAcct2" type="button">계좌번호 복사</button></div>
+      <p class="pp-note">${T('done.payNote')}${r.code?`<br>예약 번호 <b>${esc(r.code)}</b>`:''}</p>
+      <button class="submit" id="payPopOk" type="button">확인했습니다</button></div>`;
+    document.body.appendChild(el); document.body.style.overflow='hidden'; setTimeout(()=>{const b=$('#copyAcct2'); if(b)b.focus()},30); }
 }
 
 function renderLookup(){
@@ -759,7 +777,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.time){state.time=t.dataset.time;state.error='';keep(renderReserve);return}
   if(t.dataset.qty){state.qty=Math.max(1,Math.min(10,state.qty+ +t.dataset.qty));$('#qty').textContent=state.qty;updateSubmit();return}
   if(t.id==='submit'){submit();return}
-  if(t.id==='copyAcct'){const num=(C.account.match(/[\d-]{8,}/)||[C.account])[0];(navigator.clipboard?navigator.clipboard.writeText(num):Promise.reject()).then(()=>{t.textContent='복사되었습니다'},()=>{t.textContent=num});return}
+  if(t.id==='payPopOk'){const p=$('#payPop'); if(p)p.remove(); document.body.style.overflow=''; return}
+  if(t.id==='copyAcct'||t.id==='copyAcct2'){const num=(C.account.match(/[\d-]{8,}/)||[C.account])[0];(navigator.clipboard?navigator.clipboard.writeText(num):Promise.reject()).then(()=>{t.textContent='복사되었습니다'},()=>{t.textContent=num});return}
   if(t.id==='again'){Object.assign(state,{last:null,item:null,size:0,amt:0,date:null,time:null,qty:1,ribbon:'',note:'',agree1:false,agree2:false,error:''});renderReserve();scrollToBar();return}
   if(t.id==='lookupBtn'){doLookup();return}
   if(t.id==='menuBtn'){$('#drawer').hidden=false;return}
