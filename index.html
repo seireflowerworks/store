@@ -619,6 +619,7 @@ async function submit(){
   if(missing().length||state.busy)return;
   state.busy=true; state.error=''; updateSubmit();
   try{
+    if(!cfgFresh) await cfgReady;
     const r=await call('createReservation',{item:state.item,size:state.size,amount:curAmt(C.menu.find(x=>x.id===state.item)),qty:state.qty,date:state.date,time:isShip()?'':state.time,
       name:state.name.trim(),phone:state.phone.trim(),payer:state.payer.trim(),email:state.email.trim(),ribbon:state.ribbon.trim(),note:state.note.trim(),opt:state.opt,method:isShip()?'ship':'pickup',rname:state.rname.trim(),rphone:state.rphone.trim(),zip:state.zip.trim(),addr1:state.addr1.trim(),addr2:state.addr2.trim()});
     state.last=r; state.busy=false;
@@ -794,13 +795,28 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(C&&
 
 /* ---------- boot ---------- */
 main.innerHTML='<p class="hint" style="text-align:center;padding:40px 0">메뉴를 불러오는 중입니다…</p>';
-call('getConfig').then(cfg=>{
-  C=cfg;
+let cfgFresh=false;
+const CFG_KEY='seire-cfg-v1';
+const bootRender=()=>{
   document.querySelectorAll('[data-season]').forEach(el=>el.textContent=C.season);
   const h0=location.hash.slice(1);
   renderPage(PAGES[h0]?h0:'reserve');
   if(PAGES[h0]) setTimeout(scrollToBar,60);
-}).catch(e=>{main.innerHTML=`<p class="err">페이지를 불러오지 못했습니다. 새로고침해 주시기 바랍니다. (${esc(e)})</p>`});
+};
+try{ const c0=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); if(c0&&Array.isArray(c0.menu)&&!c0.demo){ C=c0; bootRender(); } }catch(e){}
+const cfgReady=call('getConfig').then(cfg=>{
+  const had=!!C; C=cfg; cfgFresh=true;
+  if(!cfg.demo){ try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){} }
+  if(!had){ bootRender(); return }
+  document.querySelectorAll('[data-season]').forEach(el=>el.textContent=C.season);
+  const mi=C.menu.find(x=>x.id===state.item);
+  if(state.item&&!mi){state.item=null;state.size=0;state.amt=0}
+  else if(mi&&state.size>=mi.sizes.length){state.size=0;state.amt=0}
+  if(state.last||$('#payPop')||$('#gal')||$('#pc')) return;
+  const ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)){ updateSubmit(); return }
+  keep(()=>renderPage(state.route));
+}).catch(e=>{if(!C)main.innerHTML=`<p class="err">페이지를 불러오지 못했습니다. 새로고침해 주시기 바랍니다. (${esc(e)})</p>`});
 
 /* ---------- snow ---------- */
 const cv=$('#snow'), cx=cv.getContext('2d'); let flakes=[], W=0, H=0;
