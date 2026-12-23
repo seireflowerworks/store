@@ -469,9 +469,11 @@ function bookableDays(){
   const lead=ship?(C.shipLead??3):((mi&&mi.lead!=null)?mi.lead:(all?(C.leadDaysAll??1):C.leadDays));
   const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(ship||all||s.getDay()!==0) n++;}
   const end=new Date(today); end.setDate(end.getDate()+lead+C.rangeDays);
+  const pf=mi&&PRE[mi.id]; if(pf){const f=parseYmd(pf.date); if(f>s) s.setTime(f.getTime()); const e2=new Date(f); e2.setDate(e2.getDate()+C.rangeDays); if(e2>end) end.setTime(e2.getTime());}
   for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
   return out;
 }
+const PRE={jansul:{date:'2026-12-28',time:'12:00'}}; /* 사전 예약: 이 날짜·시간부터 픽업 */
 const isClosed = d => C.closedDow.includes(d.getDay()) || C.closedDates.includes(ymd(d));
 const isWkHol = d => d.getDay()===0||d.getDay()===6||(C.holidays||[]).includes(ymd(d));
 const hoursOf = d => (d&&C.wkOpen&&isWkHol(d))?[C.wkOpen,C.wkClose]:[C.open,C.close];
@@ -481,7 +483,7 @@ function slots(d){
   const out=[]; for(let t=oh*60+om;t<=ch*60+cm;t+=C.step) out.push(`${pad(Math.floor(t/60))}:${pad(t%60)}`); return out;
 }
 const toMin = t => {const [h,m]=t.split(':').map(Number);return h*60+m};
-const isPast = (date,time) => { if(date!==ymd(new Date())) return false; const n=new Date(); return toMin(time) < n.getHours()*60+n.getMinutes()+(C.sameDayHours||0)*60; };
+const isPast = (date,time) => { const pf=PRE[state.item]; if(pf&&date===pf.date&&toMin(time)<toMin(pf.time)) return true; if(date!==ymd(new Date())) return false; const n=new Date(); return toMin(time) < n.getHours()*60+n.getMinutes()+(C.sameDayHours||0)*60; };
 const isFull = (date,time) => ((C.taken[date]||{})[time]||0) >= C.slotCapacity || isPast(date,time);
 const dayFull = d => slots(d).every(t=>isFull(ymd(d),t));
 const daysUntil = s => Math.round((parseYmd(s)-today)/864e5);
@@ -506,7 +508,7 @@ function renderMenu(){
     ${shown.map(sec=>{const list=C.menu.filter(m=>(m.section||'상시 메뉴')===sec); return `
     <div class="season"><div class="season-title"><i>SEIRE FLOWER WORKS</i>${esc(sec)}</div><span class="season-count">${list.length} ITEMS</span></div>${T('sec:'+sec)?`<p class="season-note">${T('sec:'+sec)}</p>`:''}
     <ol class="menu-list">${list.map((m,i)=>{
-      const tag=m.consult?'':m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정|시즌/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
+      const tag=m.consult?'':m.soldout?'<span class="tag out">품절</span>':m.tag?`<span class="tag ${/한정|시즌|사전/.test(m.tag)?'hot':''}">${esc(m.tag)}</span>`:'';
       const sizes=!m.consult&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="flowers">${m.sizes.map(s=>`${esc(s[0])} ${sizeLabel(s)}`).join(' · ')}</p>`:'';
       const btn=m.consult?(C.kakao?`<a class="mini" href="${esc(C.kakao)}" target="_blank" rel="noopener">카카오 채널 상담</a>`:''):`<button class="mini" data-book="${esc(m.id)}" ${m.soldout?'disabled':''}>이 꽃 예약</button>`;
       return `<li class="mitem"><span class="mno">${pad(i+1)}</span>${thumb(m)}
@@ -534,7 +536,7 @@ function renderReserve(){
       <p class="pick-head">${esc(sec)}</p>
       <div class="pick-grid" role="radiogroup" aria-label="${esc(sec)}">${list.map(x=>`
         <button class="opt" role="radio" aria-checked="${state.item===x.id}" data-item="${esc(x.id)}" ${x.soldout?'disabled':''}>
-          <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)+(x.ship?'<span class="eb shipb">택배 가능</span>':'')}</span></button>`).join('')}
+          <span class="s">${esc(x.en).toUpperCase()}</span><b>${esc(x.name)}</b><span class="p">${x.soldout?'품절':fromPrice(x)+(x.ship?'<span class="eb shipb">택배 가능</span>':'')+(PRE[x.id]?'<span class="eb shipb">사전 예약</span>':'')}</span></button>`).join('')}
       </div>`}).join('')}
       ${m&&m.opt?`<p class="pick-head">${esc(m.opt.label)}</p><div class="sizes" role="radiogroup" aria-label="${esc(m.opt.label)}">${m.opt.choices.map(v=>`<button class="fchip" role="radio" aria-pressed="${state.opt===v}" aria-checked="${state.opt===v}" data-opt="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}
       ${m&&(m.sizes.length>1||m.sizes[0][0]!=='단일')?`<p class="pick-head">크기</p><div class="sizes" role="radiogroup" aria-label="크기">${m.sizes.map((s,i)=>`<button class="fchip" role="radio" aria-pressed="${state.size===i}" aria-checked="${state.size===i}" data-size="${i}">${esc(s[0])} · ${sizeLabel(s)}</button>`).join('')}</div>`:''}
