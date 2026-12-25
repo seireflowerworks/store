@@ -469,7 +469,7 @@ function bookableDays(){
   const lead=ship?(C.shipLead??3):((mi&&mi.lead!=null)?mi.lead:(all?(C.leadDaysAll??1):C.leadDays));
   const out=[]; const s=new Date(today); let n=0; while(n<lead){s.setDate(s.getDate()+1); if(ship||all||s.getDay()!==0) n++;}
   const end=new Date(today); end.setDate(end.getDate()+lead+C.rangeDays);
-  const pf=mi&&PRE[mi.id]; if(pf){const f=parseYmd(pf.date); if(f>s) s.setTime(f.getTime()); const e2=new Date(f); e2.setDate(e2.getDate()+C.rangeDays); if(e2>end) end.setTime(e2.getTime()); if(pf.until){const u=parseYmd(pf.until); u.setDate(u.getDate()+1); if(end>u) end.setTime(u.getTime());}}
+  const pf=mi&&PRE[mi.id]; if(pf){const f=parseYmd(pf.date); if(f>s) s.setTime(f.getTime()); const e2=new Date(f); e2.setDate(e2.getDate()+C.rangeDays); if(e2>end) end.setTime(e2.getTime()); if(pf.until){const u=parseYmd(pf.until); u.setDate(u.getDate()+1); end.setTime(u.getTime());}}
   for(const d=new Date(s); d<end; d.setDate(d.getDate()+1)) out.push(new Date(d));
   return out;
 }
