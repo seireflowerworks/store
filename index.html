@@ -330,7 +330,7 @@ button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background
       <button class="chip" data-go="reserve">WINTER SEASON</button>
       <button class="chip" data-go="menu">상품 소개</button>
       <button class="chip" data-go="lookup">예약 조회</button>
-      <button class="chip" data-go="pickup">픽업 안내</button>
+      <button class="chip" data-go="pickup">픽업·배송 안내</button>
       <button class="chip" data-go="policy">예약·환불 안내</button>
     </nav>
   </div>
@@ -347,7 +347,7 @@ button.thumb{display:block;border:0;padding:0;margin:0;cursor:zoom-in;background
     <button class="link" data-go="lookup">예약 조회</button>
     <h3>매장</h3>
     <button class="link" data-go="menu">상품 소개</button>
-    <button class="link" data-go="pickup">픽업 안내</button>
+    <button class="link" data-go="pickup">픽업·배송 안내</button>
     <button class="link" data-go="policy">예약·환불 안내</button>
     <button class="link" data-go="home">처음 화면</button>
   </nav>
@@ -495,7 +495,7 @@ const PAGES = {
   reserve:{group:'예약',name:'WINTER SEASON',render:renderReserve},
   lookup:{group:'예약',name:'예약 조회',render:renderLookup},
   menu:{group:'매장',name:'상품 소개',render:renderMenu},
-  pickup:{group:'안내',name:'픽업 안내',render:renderPickup},
+  pickup:{group:'안내',name:'픽업·배송 안내',render:renderPickup},
   policy:{group:'안내',name:'예약·환불 안내',render:renderPolicy},
 };
 
@@ -678,7 +678,7 @@ async function doLookup(){
 }
 
 function renderPickup(){
-  main.innerHTML = head('Pickup','매장 픽업','픽업 안내',T('pickup.lede')) + `
+  main.innerHTML = head('Pickup','픽업·배송','픽업·배송 안내',T('pickup.lede')) + `
     <table class="spec">
       <tr><th>주소</th><td>세이레<br><small>${nl(C.address)}</small></td></tr>
       <tr><th>운영 시간</th><td>${hoursText('<br>')}<br><small>${C.step}분 단위 예약</small>${C.offHours?`<br><small>${esc(C.offHours)}</small>`:''}</td></tr>
