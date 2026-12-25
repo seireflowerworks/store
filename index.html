@@ -446,7 +446,7 @@ const thumb = m => photos(m).length>1
   linear-gradient(160deg, ${m.colors[2]}, #1c2420)"><span>PHOTO</span></div>`;
 const num = n => Number(n).toLocaleString('ko-KR');
 const sizeLabel = s => s[2].length>1 ? `${num(Math.min(...s[2]))}~${won(Math.max(...s[2]))}` : won(s[1]);
-const fromPrice = m => { if(m.consult) return '상담 후 예약'; if(m.early) return `<s class="was">${won(m.early.regular)}</s>${won(m.sizes[0][1])}<span class="eb">얼리버드 ~${+m.early.until.slice(5,7)}/${+m.early.until.slice(8,10)}</span>`; const all=m.sizes.flatMap(s=>s[2]); const lo=Math.min(...all); return all.length>1 ? `${won(lo)}부터` : won(lo); };
+const fromPrice = m => { if(m.consult) return '상담 후 예약'; if(m.early) return `<s class="was">${won(m.early.regular)}</s>${won(m.sizes[0][1])}<span class="eb">${PRE[m.id]?'사전 예약가':'얼리버드'} ~${+m.early.until.slice(5,7)}/${+m.early.until.slice(8,10)}</span>`; const all=m.sizes.flatMap(s=>s[2]); const lo=Math.min(...all); return all.length>1 ? `${won(lo)}부터` : won(lo); };
 const curAmt = m => { const s=m.sizes[state.size]; return s[2][state.amt] ?? s[1]; };
 const SECTIONS = () => [...new Set(C.menu.map(m=>m.section||'상시 메뉴'))];
 
